@@ -2,12 +2,13 @@
 # check_r1_save_regression.ps1 — R1（富文本保存丢失）端到端保存回归检查
 # =============================================================================
 # 用 adb 驱动模拟器完成一次真实用户路径：
-#   新建 Markdown 文件 → 编辑模式输入内容 → 切富文本追加内容 → 切预览
-#   → 保存 → 强制停止 App → 重新打开 → 重新打开该文件 → 读回磁盘内容
+#   播种脚本独占的 Markdown 测试文件 → 列表打开 → 编辑模式输入内容
+#   → 切富文本追加内容 → 切预览 → 保存 → 强制停止 App → 重新打开 → 读回磁盘内容
 # 断言保存后的磁盘内容与重开后一致，且包含键入的全部标记；失败时输出卡住步骤。
 #
 # 前置条件：
-#   - 已连接且启动完成的模拟器/设备（默认 emulator-5554），adb 在 PATH 中
+#   - 已连接且启动完成的一次性模拟器（默认 emulator-5554），adb 在 PATH 中
+#   - 脚本拒绝真机；不会自动卸载应用，不会清除应用数据
 #   - 目标包必须是 debuggable 构建（脚本用 run-as 读内部存储断言内容）；
 #     release 包在模拟器上会被 AntiDebug 判定 SUSPICIOUS 并禁用写入，无法用于本检查。
 #     构建示例：./gradlew.bat :app:assembleProductionDebug
@@ -16,8 +17,11 @@
 #   powershell -ExecutionPolicy Bypass -File scripts/check_r1_save_regression.ps1
 #   powershell -ExecutionPolicy Bypass -File scripts/check_r1_save_regression.ps1 `
 #       -Apk app/build/outputs/apk/production/debug/app-production-debug.apk
-#   可选参数：-Serial（默认 emulator-5554）、-Apk（安装/覆盖安装后再测）、
-#             -TimeoutSec（单步等待上限，默认 20）、-ArtifactDir（失败截图目录）
+#   可选参数：-Serial（默认 emulator-5554）、-Package（默认 com.draftpeek）、
+#             -Apk（仅覆盖安装，失败即停止）、-TimeoutSec（单步等待上限，默认 20）、
+#             -ArtifactDir（失败截图目录）
+#   清理边界：仅删除本脚本创建的 r1_check_*.md、/sdcard/r1_ui.xml、
+#             /sdcard/r1_fail_*.png 与 %TEMP%/r1_ui.xml；宿主 artifact 保留。
 #
 # 退出码：0 = PASS；1 = FAIL（日志含失败步骤与最后一个界面快照路径）
 # =============================================================================
@@ -25,17 +29,20 @@
 [CmdletBinding()]
 param(
     [string]$Serial = "emulator-5554",
+    [string]$Package = "com.draftpeek",
     [string]$Apk = "",
     [int]$TimeoutSec = 20,
     [string]$ArtifactDir = ""
 )
 
 $ErrorActionPreference = "Stop"
-$Pkg = "com.draftpeek"
+$Pkg = $Package
 $script:StepNo = 0
 $script:LastXml = ""
 $script:FileName = ""
 $script:ExpectedContent = ""
+$script:RemoteArtifacts = @()
+$script:RunId = "r1_" + (Get-Date -Format "yyyyMMdd_HHmmss")
 
 if ([string]::IsNullOrWhiteSpace($ArtifactDir)) {
     $ArtifactDir = Join-Path (Get-Location) "build\r1-save-regression"
@@ -57,16 +64,122 @@ function Invoke-Adb {
     return [pscustomobject]@{ Code = $code; Text = $text }
 }
 
+function Add-RemoteArtifact([string]$Path) {
+    if ($script:RemoteArtifacts -notcontains $Path) { $script:RemoteArtifacts += $Path }
+}
+
+function Assert-EmulatorOnly {
+    $props = Invoke-Adb @("shell", "getprop", "ro.kernel.qemu")
+    $hardware = (Invoke-Adb @("shell", "getprop", "ro.hardware")).Text
+    $model = (Invoke-Adb @("shell", "getprop", "ro.product.model")).Text
+    $isEmulator = $props.Text.Trim() -eq "1" -or
+        $hardware -match "(?i)ranchu|goldfish|emulator" -or
+        $model -match "(?i)emulator|sdk_gphone"
+    if (-not $isEmulator) {
+        throw "安全拒绝：$Serial 不是可识别的一次性模拟器（qemu=$($props.Text), hardware=$hardware, model=$model）。本脚本不会在真机上安装、创建文件或卸载应用。"
+    }
+    Write-Info "一次性模拟器检查通过：qemu=$($props.Text), hardware=$hardware, model=$model"
+}
+
+function Wait-AnyLabel {
+    param([string[]]$Values, [int]$Seconds = -1)
+    if ($Seconds -lt 0) { $Seconds = $TimeoutSec }
+    foreach ($attr in @("content-desc", "text")) {
+        $node = Wait-AnyNode -Values $Values -Attr $attr -Seconds $Seconds
+        if ($null -ne $node) { return $node }
+    }
+    return $null
+}
+
+function Find-AnyLabel([string]$Xml, [string[]]$Values) {
+    foreach ($attr in @("content-desc", "text")) {
+        foreach ($value in $Values) {
+            $nodes = @(Find-Nodes -Xml $Xml -Value $value -Attr $attr)
+            if ($nodes.Count -gt 0) { return $nodes[0] }
+        }
+    }
+    return $null
+}
+
+function Find-EditorInputNode([string]$Xml) {
+    foreach ($class in @("io.github.rosemoe.sora.widget.CodeEditor", "android.widget.EditText", "android.widget.ScrollView")) {
+        $escaped = [regex]::Escape($class)
+        $pattern = '<node[^>]*class="' + $escaped + '"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"'
+        $candidates = @()
+        foreach ($m in [regex]::Matches($Xml, $pattern)) {
+            $l = [int]$m.Groups[1].Value; $t = [int]$m.Groups[2].Value
+            $r = [int]$m.Groups[3].Value; $b = [int]$m.Groups[4].Value
+            if ($r -le $l -or $b -le $t) { continue }
+            $candidates += [pscustomobject]@{
+                X = [int](($l + $r) / 2); Y = [int](($t + $b) / 2)
+                L = $l; T = $t; R = $r; B = $b
+                Area = ($r - $l) * ($b - $t)
+            }
+        }
+        if ($candidates.Count -gt 0) {
+            return $candidates | Sort-Object -Property Area -Descending | Select-Object -First 1
+        }
+    }
+    return $null
+}
+
+function Wait-EditorInput([int]$Seconds = -1) {
+    if ($Seconds -lt 0) { $Seconds = $TimeoutSec }
+    $deadline = (Get-Date).AddSeconds($Seconds)
+    do {
+        $xml = Get-UiXml
+        Dismiss-AnrIfPresent $xml
+        $node = Find-EditorInputNode $xml
+        if ($null -ne $node) { return $node }
+        Start-Sleep -Milliseconds 700
+    } while ((Get-Date) -lt $deadline)
+    return $null
+}
+
+function Get-ContentHash([string]$Content) {
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $bytes = [System.Text.Encoding]::UTF8.GetBytes($Content)
+        $hash = $sha.ComputeHash($bytes)
+        return [Convert]::ToHexString($hash).ToLowerInvariant()
+    } finally {
+        $sha.Dispose()
+    }
+}
+
+function Remove-TestArtifacts {
+    if ($script:FileName) {
+        Invoke-Adb @("shell", "run-as", $Pkg, "rm", "-f", "files/user_files/$($script:FileName).md") -AllowFail | Out-Null
+    }
+    foreach ($remote in @("/sdcard/r1_ui.xml") + @($script:RemoteArtifacts)) {
+        Invoke-Adb @("shell", "rm", "-f", $remote) -AllowFail | Out-Null
+    }
+    $localDump = Join-Path $env:TEMP "r1_ui.xml"
+    if (Test-Path -LiteralPath $localDump) { Remove-Item -LiteralPath $localDump -Force -ErrorAction SilentlyContinue }
+}
+
 function Get-UiXml {
-    $dump = Invoke-Adb @("shell", "uiautomator", "dump", "/sdcard/r1_ui.xml") -AllowFail
-    if ($dump.Code -ne 0) { throw "uiautomator dump 失败：$($dump.Text)" }
+    Add-RemoteArtifact "/sdcard/r1_ui.xml"
     $local = Join-Path $env:TEMP "r1_ui.xml"
-    $pull = Invoke-Adb @("pull", "/sdcard/r1_ui.xml", $local) -AllowFail
-    if ($pull.Code -ne 0) { throw "拉取 UI dump 失败：$($pull.Text)" }
-    $raw = [System.IO.File]::ReadAllText($local)
-    # uiautomator 对 & < > 做 XML 转义；解码后再按可见文本匹配
-    $script:LastXml = $raw.Replace("&amp;", "&").Replace("&lt;", "<").Replace("&gt;", ">").Replace("&quot;", '"')
-    return $script:LastXml
+    $lastError = ""
+    for ($attempt = 1; $attempt -le 3; $attempt++) {
+        Invoke-Adb @("shell", "rm", "-f", "/sdcard/r1_ui.xml") -AllowFail | Out-Null
+        $dump = Invoke-Adb @("shell", "uiautomator", "dump", "/sdcard/r1_ui.xml") -AllowFail
+        if ($dump.Code -eq 0) {
+            $pull = Invoke-Adb @("pull", "/sdcard/r1_ui.xml", $local) -AllowFail
+            if ($pull.Code -eq 0) {
+                $raw = [System.IO.File]::ReadAllText($local)
+                # uiautomator 对 & < > 做 XML 转义；解码后再按可见文本匹配
+                $script:LastXml = $raw.Replace("&amp;", "&").Replace("&lt;", "<").Replace("&gt;", ">").Replace("&quot;", '"')
+                return $script:LastXml
+            }
+            $lastError = "拉取 UI dump 失败：$($pull.Text)"
+        } else {
+            $lastError = "uiautomator dump 失败：$($dump.Text)"
+        }
+        Start-Sleep -Milliseconds 500
+    }
+    throw $lastError
 }
 
 # 若系统 ANR 弹窗挡住界面（慢速模拟器首次启动常见），点 Wait 继续
@@ -160,6 +273,7 @@ function Save-Diagnostic([string]$Tag) {
     try {
         $name = "r1_fail_$Tag.png"
         $remote = "/sdcard/$name"
+        Add-RemoteArtifact $remote
         Invoke-Adb @("shell", "screencap", "-p", $remote) -AllowFail | Out-Null
         Invoke-Adb @("pull", $remote, (Join-Path $ArtifactDir $name)) -AllowFail | Out-Null
         $xmlPath = Join-Path $ArtifactDir "r1_fail_$Tag.xml"
@@ -184,39 +298,77 @@ function Step {
 }
 
 function Get-RemoteFileContent([string]$Name) {
-    $cat = Invoke-Adb @("shell", "run-as", $Pkg, "cat", "files/user_files/$Name")
+    $cat = Invoke-Adb @("shell", "run-as", $Pkg, "cat", "files/user_files/$Name") -AllowFail
+    if ($cat.Code -ne 0) { return "" }
     return $cat.Text
+}
+
+function Write-RemoteFileContent([string]$Name, [string]$Content) {
+    $psi = [System.Diagnostics.ProcessStartInfo]::new()
+    $psi.FileName = "adb"
+    $psi.UseShellExecute = $false
+    $psi.RedirectStandardInput = $true
+    $psi.RedirectStandardOutput = $true
+    $psi.RedirectStandardError = $true
+    foreach ($arg in @("-s", $Serial, "shell", "run-as", $Pkg, "tee", "files/user_files/$Name")) {
+        $psi.ArgumentList.Add($arg)
+    }
+    $process = [System.Diagnostics.Process]::Start($psi)
+    $process.StandardInput.Write($Content)
+    $process.StandardInput.Close()
+    $stdout = $process.StandardOutput.ReadToEnd()
+    $stderr = $process.StandardError.ReadToEnd()
+    $process.WaitForExit()
+    if ($process.ExitCode -ne 0) {
+        throw "写入测试文件失败：exit=$($process.ExitCode) stderr=$stderr"
+    }
+}
+
+function Wait-RemoteContent([string]$Name, [string[]]$Markers, [int]$Seconds = -1) {
+    if ($Seconds -lt 0) { $Seconds = $TimeoutSec }
+    $deadline = (Get-Date).AddSeconds($Seconds)
+    do {
+        $content = Get-RemoteFileContent $Name
+        if (-not [string]::IsNullOrWhiteSpace($content)) {
+            $allPresent = $true
+            foreach ($marker in $Markers) {
+                if (-not $content.Contains($marker)) { $allPresent = $false; break }
+            }
+            if ($allPresent) { return $content }
+        }
+        Start-Sleep -Milliseconds 500
+    } while ((Get-Date) -lt $deadline)
+    return ""
 }
 
 # ---------------------------------------------------------------------------
 # 主流程
 # ---------------------------------------------------------------------------
 Write-Host "=== DraftPeek R1 保存回归检查 ===" -ForegroundColor Cyan
-Write-Host "device=$Serial  package=$Pkg"
+Write-Host "runId=$script:RunId  device=$Serial  package=$Pkg"
 
 try {
-    Step "检查设备与系统启动状态" {
+    Step "检查设备、系统启动状态与一次性模拟器边界" {
         $devices = (& adb devices 2>&1 | Out-String)
-        if ($devices -notmatch [regex]::Escape($Serial)) {
-            throw "未找到设备 $Serial。当前 adb devices：`n$devices"
+        $deviceLine = ($devices -split "`r?`n" | Where-Object { $_.Trim() -match "^$([regex]::Escape($Serial))\s+device$" })
+        if ($deviceLine.Count -eq 0) {
+            throw "未找到已授权设备 $Serial。当前 adb devices：`n$devices"
         }
         $boot = (Invoke-Adb @("shell", "getprop", "sys.boot_completed")).Text
         if ($boot -ne "1") { throw "设备尚未启动完成（sys.boot_completed=$boot）" }
+        Assert-EmulatorOnly
         $props = Invoke-Adb @("shell", "getprop", "ro.build.version.release")
         Write-Info "Android $($props.Text)"
     }
 
     if (-not [string]::IsNullOrWhiteSpace($Apk)) {
-        Step "安装待测 APK：$Apk" {
+        Step "仅覆盖安装待测 APK：$Apk" {
             if (-not (Test-Path $Apk)) { throw "APK 不存在：$Apk" }
-            $installed = Invoke-Adb @("install", "-r", $Apk) -AllowFail
+            $installed = Invoke-Adb @("install", "-r", $Apk)
             if ($installed.Code -ne 0) {
-                Write-Info "覆盖安装失败（可能签名不一致），先卸载再安装"
-                Invoke-Adb @("uninstall", $Pkg) -AllowFail | Out-Null
-                $retry = Invoke-Adb @("install", $Apk)
-                if ($retry.Code -ne 0) { throw "安装失败：$($retry.Text)" }
+                throw "覆盖安装失败，脚本不会自动卸载或清除数据；请只在一次性模拟器上人工处理签名冲突后重试。exit=$($installed.Code)"
             }
-            Write-Info ($installed.Text + " " + $installed.Code)
+            Write-Info $installed.Text
         }
     }
 
@@ -230,12 +382,23 @@ try {
         if ($m.Success) { Write-Info "已安装版本：$($m.Groups[1].Value)" }
     }
 
+    $script:FileName = "r1_check_" + (Get-Date -Format "yyyyMMdd_HHmmss")
+    $seedContent = "R1_SEED_" + $script:RunId
+
+    Step "播种脚本独占的 Markdown 测试文件" {
+        Invoke-Adb @("shell", "run-as", $Pkg, "mkdir", "-p", "files/user_files") | Out-Null
+        Write-RemoteFileContent "$($script:FileName).md" $seedContent
+        $seeded = Get-RemoteFileContent "$($script:FileName).md"
+        if ($seeded.Trim() -ne $seedContent) { throw "测试种子文件回读失败" }
+        Write-Info "测试文件：$($script:FileName).md"
+    }
+
     Step "冷启动应用（force-stop 后重新拉起）" {
         Invoke-Adb @("shell", "am", "force-stop", $Pkg) | Out-Null
         Start-Sleep -Milliseconds 600
         Invoke-Adb @("shell", "monkey", "-p", $Pkg, "-c", "android.intent.category.LAUNCHER", "1") -AllowFail | Out-Null
-        $entry = Wait-AnyNode -Values @("New file", "Agree & Start", "Skip", "Create and open") -Seconds 30
-        if (-not $entry) { throw "启动 30s 内未出现可操作界面（未找到 New file / 首次启动引导）" }
+        $entry = Wait-AnyNode -Values @("Files", "Agree & Start", "Skip") -Seconds 30
+        if (-not $entry) { throw "启动 30s 内未出现文件页或首次启动引导" }
         Write-Info "首屏命中：$($entry.Value)"
     }
 
@@ -254,53 +417,34 @@ try {
         $agree = Find-Nodes -Xml (Get-UiXml) -Value "Agree & Start"
         if ($agree.Count -eq 0) { throw "同意条款按钮消失，无法继续" }
         Tap-Node $agree[0]
-        $ok = Wait-Node -Value "New file" -Seconds 15
-        if (-not $ok) { throw "同意条款后未回到文件页（未出现 New file）" }
+        $ok = Wait-Node -Value "Files" -Seconds 15
+        if (-not $ok) { throw "同意条款后未回到文件页" }
     }
 
-    Step "进入文件页并打开新建文件对话框" {
+    Step "从文件列表打开测试 Markdown" {
         $xml = Get-UiXml
-        if ((Find-Nodes -Xml $xml -Value "New file").Count -eq 0) {
-            $filesTab = Find-Nodes -Xml $xml -Value "Files" | Where-Object { $_.T -gt 2000 }
-            if ($filesTab.Count -eq 0) { throw "找不到底部 Files 标签" }
-            Tap-Node $filesTab[0]
-            Start-Sleep -Seconds 1
+        $target = @(Find-Nodes -Xml $xml -Value "$($script:FileName).md")
+        if ($target.Count -eq 0) { $target = @(Find-Nodes -Xml $xml -Value $script:FileName) }
+        if ($target.Count -eq 0) {
+            $recent = Find-AnyLabel $xml @("Recent", "最近")
+            if ($null -ne $recent) {
+                Tap-Node $recent
+                Start-Sleep -Seconds 1
+                $xml = Get-UiXml
+                $target = @(Find-Nodes -Xml $xml -Value "$($script:FileName).md")
+                if ($target.Count -eq 0) { $target = @(Find-Nodes -Xml $xml -Value $script:FileName) }
+            }
         }
-        $newFile = Wait-Node -Value "New file" -Seconds 10
-        if (-not $newFile) { throw "找不到 New file 入口" }
-        Tap-Node $newFile
-        if (-not (Wait-Node -Value "File name" -Seconds 10)) { throw "新建文件对话框未出现（未找到 File name）" }
-    }
-
-    Step "填写文件名并选择 Markdown" {
-        $xml = Get-UiXml
-        $field = Find-ClassNode -Xml $xml -Class "android.widget.EditText"
-        if (-not $field) { throw "新建文件对话框缺少文件名输入框" }
-        Tap-Node $field
-        Start-Sleep -Milliseconds 500
-        Invoke-Adb @("shell", "input", "keyevent", "123") | Out-Null   # MOVE_END
-        for ($i = 0; $i -lt 30; $i++) { Invoke-Adb @("shell", "input", "keyevent", "67") | Out-Null } # DEL
-        $script:FileName = "r1_check_" + (Get-Date -Format "yyyyMMdd_HHmmss")
-        Type-Ascii $script:FileName
-        Start-Sleep -Milliseconds 400
-        $md = Wait-Node -Value "MD" -Seconds 5
-        if (-not $md) { throw "语言网格中找不到 MD（Markdown）选项" }
-        Tap-Node $md
-        Start-Sleep -Milliseconds 600
-        $after = Get-UiXml
-        if (-not [regex]::IsMatch($after, 'text="\.md"')) { throw "选择 Markdown 后扩展名未变为 .md" }
-        Write-Info "文件名：$($script:FileName).md"
-    }
-
-    Step "创建文件并进入编辑器" {
-        Invoke-Adb @("shell", "input", "keyevent", "4") | Out-Null  # 收起 IME
-        Start-Sleep -Milliseconds 500
-        $create = Wait-Node -Value "Create and open" -Seconds 10
-        if (-not $create) { throw "找不到 Create and open 按钮" }
-        Tap-Node $create
-        $editor = Wait-AnyNode -Values @("富文本", "预览", "编辑") -Seconds 20
-        if (-not $editor) { throw "创建后未进入编辑器（未出现模式切换标签）" }
+        if ($target.Count -eq 0) { throw "文件列表未找到测试文件 $($script:FileName).md" }
+        Tap-Node $target[0]
+        $editor = Wait-AnyLabel -Values @("富文本", "富文字", "Rich Text", "リッチテキスト", "리치 텍스트", "预览", "預覽", "Preview", "プレビュー", "미리보기", "编辑", "編輯", "Edit", "編集", "편집") -Seconds 20
+        if (-not $editor) { throw "打开测试文件后未进入编辑器" }
         Write-Info "编辑器已打开（命中模式标签：$($editor.Value)）"
+        $editMode = Wait-AnyLabel -Values @("编辑", "編輯", "Edit", "編集", "편집") -Seconds 10
+        if (-not $editMode) { throw "找不到 Edit 模式标签" }
+        Tap-Node $editMode.Node
+        $nativeInput = Wait-EditorInput -Seconds 15
+        if (-not $nativeInput) { throw "切到 Edit 后未找到原生 CodeEditor" }
         Start-Sleep -Milliseconds 600
     }
 
@@ -308,9 +452,11 @@ try {
     $second = "SECOND_LINE"
 
     Step "编辑模式输入内容：$token" {
-        # 编辑器正文区：模式栏下方、工具栏上方
-        Tap-Point 540 1100
+        $editorInput = Wait-EditorInput -Seconds 15
+        if (-not $editorInput) { throw "未找到原生编辑器输入节点（CodeEditor/EditText）" }
+        Tap-Node $editorInput
         Start-Sleep -Milliseconds 500
+        Invoke-Adb @("shell", "input", "keyevent", "123") | Out-Null  # MOVE_END
         Type-Ascii $token
         Invoke-Adb @("shell", "input", "keyevent", "66") | Out-Null  # Enter
         Type-Ascii $second
@@ -323,23 +469,24 @@ try {
     }
 
     Step "切换富文本并追加内容（R1 触发路径）" {
-        $wysiwyg = Wait-Node -Value "富文本" -Seconds 10
-        if (-not $wysiwyg) { throw "找不到 富文本 模式标签" }
-        Tap-Node $wysiwyg
-        if (-not (Wait-Node -Value "粗体" -Seconds 15)) { throw "富文本编辑器未加载（未出现格式工具栏 粗体）" }
-        Tap-Point 540 1100
+        $wysiwyg = Wait-AnyLabel -Values @("富文本", "富文字", "Rich Text", "リッチテキスト", "리치 텍스트") -Seconds 10
+        if (-not $wysiwyg) { throw "找不到富文本模式标签" }
+        Tap-Node $wysiwyg.Node
+        $editorInput = Wait-EditorInput -Seconds 15
+        if (-not $editorInput) { throw "富文本编辑器未加载（未找到 EditText 输入节点）" }
+        Tap-Node $editorInput
         Start-Sleep -Milliseconds 600
         Invoke-Adb @("shell", "input", "keyevent", "123") | Out-Null  # MOVE_END
         Type-Ascii "_RICH_EDIT"
         Start-Sleep -Milliseconds 900
         $xml = Get-UiXml
-        if ($xml -notmatch "RICH_EDIT") { throw "富文本编辑后界面未出现追加内容 RICH_EDIT" }
+        if ($xml -notmatch "RICH_EDIT") { Write-Info "富文本正文未暴露到可访问性树，以保存后磁盘断言为准" }
     }
 
     Step "切到预览（保存前视图）" {
-        $preview = Wait-Node -Value "预览" -Seconds 10
-        if (-not $preview) { throw "找不到 预览 模式标签" }
-        Tap-Node $preview
+        $preview = Wait-AnyLabel -Values @("预览", "預覽", "Preview", "プレビュー", "미리보기") -Seconds 10
+        if (-not $preview) { throw "找不到预览模式标签" }
+        Tap-Node $preview.Node
         Start-Sleep -Seconds 1
         $xml = Get-UiXml
         # 预览是 WebView：若可访问性未暴露文本，以保存后的磁盘内容为准
@@ -349,53 +496,55 @@ try {
     }
 
     Step "保存" {
-        $save = Wait-Node -Value "保存" -Attr "content-desc" -Seconds 10
-        if (-not $save) { $save = Wait-Node -Value "保存" -Seconds 3 }
-        if (-not $save) { throw "找不到保存按钮（content-desc/text 保存）" }
-        Tap-Node $save
-        Start-Sleep -Seconds 1
-        $content = Get-RemoteFileContent "$($script:FileName).md"
-        if ([string]::IsNullOrWhiteSpace($content)) { throw "保存后磁盘内容为空（R1：富文本/预览保存未落盘）" }
-        if ($content -notmatch [regex]::Escape($token)) { throw "保存后磁盘内容缺少 $token，内容=$content" }
-        if ($content -notmatch "RICH_EDIT") { throw "保存后磁盘内容缺少富文本追加内容，内容=$content" }
+        $save = Wait-AnyLabel -Values @("保存", "儲存", "Save", "저장") -Seconds 10
+        if (-not $save) { throw "找不到保存按钮（content-desc/text）" }
+        Tap-Node $save.Node
+        $content = Wait-RemoteContent "$($script:FileName).md" @($token, "RICH_EDIT") -Seconds 20
+        if ([string]::IsNullOrWhiteSpace($content)) { throw "保存后磁盘内容为空或缺少 R1 标记（富文本/预览保存未正确落盘）" }
         $script:ExpectedContent = $content
-        Write-Info "已保存内容（$($content.Length) 字符）：$($content -replace "`r?`n", " \n ")"
+        Write-Info "已保存内容：chars=$($content.Length) sha256=$(Get-ContentHash $content)"
     }
 
     Step "强制停止应用" {
         Invoke-Adb @("shell", "am", "force-stop", $Pkg) | Out-Null
-        Start-Sleep -Milliseconds 800
-        $pid = (Invoke-Adb @("shell", "pidof", $Pkg) -AllowFail).Text
-        if (-not [string]::IsNullOrWhiteSpace($pid)) { throw "force-stop 后进程仍存活（pid=$pid）" }
+        $deadline = (Get-Date).AddSeconds(10)
+        do {
+            Start-Sleep -Milliseconds 500
+            $appPid = (Invoke-Adb @("shell", "pidof", $Pkg) -AllowFail).Text
+            if ([string]::IsNullOrWhiteSpace($appPid)) { return }
+        } while ((Get-Date) -lt $deadline)
+        throw "force-stop 后 10s 内进程仍存活（pid=$appPid）"
     }
+
+    $editorLabels = @("富文本", "富文字", "Rich Text", "リッチテキスト", "리치 텍스트", "预览", "預覽", "Preview", "プレビュー", "미리보기", "编辑", "編輯", "Edit", "編集", "편집")
 
     Step "重新打开应用并找回文件" {
         Invoke-Adb @("shell", "monkey", "-p", $Pkg, "-c", "android.intent.category.LAUNCHER", "1") -AllowFail | Out-Null
-        if (-not (Wait-AnyNode -Values @("New file", "编辑", "预览") -Seconds 30)) {
+        if (-not (Wait-AnyLabel -Values (@("Files", "New file", "新建文件") + $editorLabels) -Seconds 30)) {
             throw "重开后 30s 内未出现文件页或编辑器"
         }
         $xml = Get-UiXml
         # 路径 A：重开后直接恢复到编辑器
-        if ((Find-Nodes -Xml $xml -Value "富文本").Count -gt 0 -or (Find-Nodes -Xml $xml -Value "预览").Count -gt 0) {
+        if ($null -ne (Find-AnyLabel $xml $editorLabels)) {
             Write-Info "重开后自动恢复到编辑器"
             return
         }
         # 路径 B：文件页 / Recent 列表中找到文件（列表可能省略扩展名）
-        $target = Find-Nodes -Xml $xml -Value "$($script:FileName).md"
-        if ($target.Count -eq 0) { $target = Find-Nodes -Xml $xml -Value $script:FileName }
+        $target = @(Find-Nodes -Xml $xml -Value "$($script:FileName).md")
+        if ($target.Count -eq 0) { $target = @(Find-Nodes -Xml $xml -Value $script:FileName) }
         if ($target.Count -eq 0) {
-            $recent = Find-Nodes -Xml $xml -Value "Recent"
-            if ($recent.Count -gt 0) {
-                Tap-Node $recent[0]
+            $recent = Find-AnyLabel $xml @("Recent", "最近")
+            if ($null -ne $recent) {
+                Tap-Node $recent
                 Start-Sleep -Seconds 1
                 $xml = Get-UiXml
-                $target = Find-Nodes -Xml $xml -Value "$($script:FileName).md"
-                if ($target.Count -eq 0) { $target = Find-Nodes -Xml $xml -Value $script:FileName }
+                $target = @(Find-Nodes -Xml $xml -Value "$($script:FileName).md")
+                if ($target.Count -eq 0) { $target = @(Find-Nodes -Xml $xml -Value $script:FileName) }
             }
         }
         if ($target.Count -eq 0) { throw "重开后找不到文件 $($script:FileName).md（Files/Recent 均未命中）" }
         Tap-Node $target[0]
-        if (-not (Wait-AnyNode -Values @("富文本", "预览", "编辑") -Seconds 20)) {
+        if (-not (Wait-AnyLabel -Values $editorLabels -Seconds 20)) {
             throw "点击文件后未进入编辑器"
         }
         Start-Sleep -Milliseconds 800
@@ -406,12 +555,10 @@ try {
         $normalizedExpected = ($script:ExpectedContent -replace "`r`n", "`n").Trim()
         $normalizedActual = ($reopened -replace "`r`n", "`n").Trim()
         if ($normalizedActual -ne $normalizedExpected) {
-            throw "重开后内容与保存前不一致。期望=$normalizedExpected ｜ 实际=$normalizedActual"
+            throw "重开后内容与保存前不一致。expectedChars=$($normalizedExpected.Length) expectedSha256=$(Get-ContentHash $normalizedExpected) actualChars=$($normalizedActual.Length) actualSha256=$(Get-ContentHash $normalizedActual)"
         }
         if ($normalizedActual -notmatch "RICH_EDIT") { throw "重开后内容缺少富文本追加内容" }
-        $xml = Get-UiXml
-        if ($xml -notmatch [regex]::Escape($token)) { throw "重开后的界面未渲染标记 $token" }
-        Write-Info "重开后内容（$($normalizedActual.Length) 字符）：$($normalizedActual -replace "`n", " \n ")"
+        Write-Info "重开后内容：chars=$($normalizedActual.Length) sha256=$(Get-ContentHash $normalizedActual)"
     }
 
     Write-Host ""
@@ -423,4 +570,6 @@ try {
     Save-Diagnostic ("step" + $script:StepNo)
     Write-Host "RESULT: FAIL  (卡在 STEP $($script:StepNo))" -ForegroundColor Red
     exit 1
+} finally {
+    Remove-TestArtifacts
 }

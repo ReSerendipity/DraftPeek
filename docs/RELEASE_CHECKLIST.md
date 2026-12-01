@@ -1,6 +1,6 @@
 # DraftPeek 发布前检查清单（Release Checklist）
 
-> 适用对象：DraftPeek Android（v1.0.x，GitHub Actions 发版）。
+> 适用对象：DraftPeek Android（v1.1.x，GitHub Actions 发版）。
 > 使用方式：**按顺序逐项打勾**，全部通过后才允许点击发布 GitHub Release（draft → published）。
 > 与 CI 门禁的关系：CI（`release.yml` 的版本一致性 step）是兜底；本清单是人工确认层，两者不可互相替代。
 
@@ -46,7 +46,7 @@
 
 - [ ] draft Release 已生成：APK + AAB + `.sha256` + `sbom.cdx.json`（CycloneDX 1.5 组件清单，
       由 `scripts/generate_sbom.py` 从 `app/gradle.lockfile` 生成，与 APK 同一 run 产出；
-      release.yml「Verify artifacts present」对它 fail-closed）四类附件齐全
+      release.yml「Verify artifacts present」对它 fail-closed）五类附件齐全（APK、AAB、`.sha256`、`mapping.txt`、`sbom.cdx.json`）
 - [ ] **APK 体积基线（T7）**：production release APK 基线 **≈35.2 MB**（ABI=arm64-v8a/armeabi-v7a/x86_64，
       x86 已裁剪；x86_64 保留供 CI macrobenchmark）。体积异常（≥+15%）时在 Release 说明中注明原因
 - [ ] 哈希取的是**本次 run** 的资产：重跑 `release.yml` 会覆盖同名资产并换 APK 哈希

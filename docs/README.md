@@ -6,8 +6,9 @@
 ## 快速了解本项目
 
 - **做什么**：Android 原生代码/文本编辑器（40+ 语言高亮、Markdown 编辑/预览、集成终端、FTP/SFTP 文件浏览、Git 集成、实验性 LSP）。
-- **技术栈**：Kotlin · Jetpack Compose · Room(SQLCipher) · Hilt · sora-editor(TextMate + Tree-sitter)；`server/` 为 Python CRDT 同步（实验性）。
+- **技术栈**：Kotlin · Jetpack Compose · Room(SQLCipher) · Hilt · sora-editor(TextMate + Tree-sitter)；CRDT 同步底座（`core:crdt` / `core:sync`）已实现，用户入口计划中（阶段 B 未接线）；`server/` 为实验性 Python 中继服务，当前不与端侧协议互通。
 - **如何构建**：`./gradlew assembleDebug`；发布流程见 `docs/VERSIONING.md` 与 `docs/RELEASE_CHECKLIST.md`。
+- **架构与测试**：模块职责树、关键入口、依赖方向、构建/运行/测试命令与 R1/性能验收边界统一见 [`ARCHITECTURE.md`](../ARCHITECTURE.md)。
 
 ## 目录结构速览
 
@@ -23,6 +24,14 @@
 | `server/` | 可选实验性 Python 协作同步服务（crdt / integrity / sync + pytest） |
 | `docs/` | 项目文档（见下方索引） |
 | `scripts/` | 构建与辅助脚本 |
+
+## 架构与测试快捷入口
+
+- 完整模块树与依赖方向：[`ARCHITECTURE.md` §2](../ARCHITECTURE.md#2-模块职责树与依赖方向)
+- 构建/运行/测试命令：[`ARCHITECTURE.md` §4](../ARCHITECTURE.md#4-构建运行与测试命令)
+- R1 富文本保存 E2E：`pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/check_r1_save_regression.ps1`（仅一次性模拟器）
+- 富文本保存性能基线：`./gradlew :benchmark:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.draftpeek.benchmark.FileReadBenchmark#benchmarkEditorRichTextSaveRoundTrip`
+- 模块方向守卫：`python .github/scripts/check_module_direction.py`
 
 ## docs/ 索引（全部 tracked 文档登记于此：26 篇）
 
@@ -81,7 +90,7 @@
 
 **影响面**：fresh clone / CI 不会携带阶段 B 规格本体；任何依赖该批文档的任务须先从外部工作流获取，或读取 `docs/phaseb-oauth-wip-todo.md` 的引用摘要。
 
-> 特别提醒：根目录 `release.jks` 是 App 签名密钥（敏感，勿提交勿外传）；`index.html` 是被源码注释引用的 HTML 设计原型，保留。**分发边界**：根 `AGENTS.md` 及其家族（`feature/editor/AGENTS.md`、`core/common/AGENTS.md`、`docs/agents/**`、`FIX_LOG.md`、`LOCAL_RULES.md`）为**仅本地保留、有意不入库**，不会出现在 fresh clone；仓库对外开发规范以本 `docs/README.md` 与 `docs/CODING_STANDARDS.md` 为准，若环境已配置 `AGENTS.md` 则在其基础上叠加。**机制已核对（2026-10-14）**：`git check-ignore -v AGENTS.md` 命中 `.gitignore` 的 `*.md`，`git ls-files -- '*AGENTS.md'` 为空 —— `.gitignore` 未为该家族开过任何 `!` 豁免。原先只写在 `AGENTS.md` 里的规范（覆盖率门禁 ratchet、单测平台/注解约定、R8 模式、本分发边界）已落到 **`docs/CODING_STANDARDS.md` 第 7 节**，入库文件引用规范时指向第 7 节，不再指向 fresh clone 取不到的 `AGENTS.md`。
+> 特别提醒：根目录 `release.jks` 是 App 签名密钥（敏感，勿提交勿外传）；`index.html` 是被源码注释引用的 HTML 设计原型，保留。**分发边界**：根 `AGENTS.md` 及其家族（`feature/editor/AGENTS.md`、`core/common/AGENTS.md`、`docs/agents/**`、`FIX_LOG.md`、`LOCAL_RULES.md`）为**仅本地保留、有意不入库**，不会出现在 fresh clone；仓库对外开发规范以本 `docs/README.md` 与 `docs/CODING_STANDARDS.md` 为准，若环境已配置 `AGENTS.md` 则在其基础上叠加。**机制已核对（2026-10-14）**：`git check-ignore -v AGENTS.md` 实际输出命中 `.gitignore:274` 的 `AGENTS.md` 专用规则（`.gitignore:139` 的 `*.md` 通配亦存在），`git ls-files -- '*AGENTS.md'` 为空 —— `.gitignore` 未为该家族开过任何 `!` 豁免。原先只写在 `AGENTS.md` 里的规范（覆盖率门禁 ratchet、单测平台/注解约定、R8 模式、本分发边界）已落到 **`docs/CODING_STANDARDS.md` 第 7 节**，入库文件引用规范时指向第 7 节，不再指向 fresh clone 取不到的 `AGENTS.md`。
 
 ## Server 改动验证门禁（2026-10-14 裁决，权威条目）
 

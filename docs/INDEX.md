@@ -1,7 +1,7 @@
 # 文档索引（docs/INDEX）
 
 > 最后核对：2026-11-10　｜　维护：文档整理工单 WO-DOC-B01
-> 本文件是 `docs/` 全量 tracked Markdown 的机器可读索引（26 篇：顶层 14 + `adr/` 2 + `reports/` 3 + `qa/` 1 + `icon-design/` 4 + `deploy-download-page/` 1 + `README` 1）。
+> 本文件是 `docs/` 全量 tracked Markdown 的机器可读索引（28 篇，不含本文件：顶层 14 + `adr/` 2 + `reports/` 3 + `qa/` 1 + `icon-design/` 5 + `deploy-download-page/` 1 + `project/` 1 + `README` 1）。
 > [`README.md`](README.md) 保留为人类阅读的项目速览（目录结构、治理速查、门禁裁决、T4 处置声明）；两者冲突时以本文件为准。
 > 本仓分发边界：根 `AGENTS.md` 家族（`feature/editor/AGENTS.md`、`core/common/AGENTS.md`、`docs/agents/**`、`FIX_LOG.md`、`LOCAL_RULES.md`）**仅本地保留、有意不入库**（`.gitignore` 的 `*.md` 规则，2026-10-14 已核对），本文件不把它们列入 tracked 清单。
 
@@ -23,7 +23,7 @@
 | [`CHANGELOG.md`](../CHANGELOG.md) | 版本变更记录 | 现行 | 2026-11-10 |
 | [CONTRIBUTING.md](https://github.com/ReSerendipity/.github/blob/main/CONTRIBUTING.md) | 贡献指南（org 级继承） | 现行 | 2026-11-15 |
 | [CODE_OF_CONDUCT.md](https://github.com/ReSerendipity/.github/blob/main/CODE_OF_CONDUCT.md) | 行为准则（org 级继承） | 现行 | 2026-11-15 |
-| [`SECURITY_MATRIX.md`](../SECURITY_MATRIX.md) | 安全控制措施对照 | 现行 | 2026-11-10 |
+| [`SECURITY_MATRIX.md`](../SECURITY_MATRIX.md) | 安全控制措施对照 | 本地（未跟踪，`.gitignore` 排除） | 2026-11-10 |
 | [`.github/SECURITY.md`](../.github/SECURITY.md) | 安全漏洞披露渠道 | 现行 | 2026-11-10 |
 | `AGENTS.md` / `FIX_LOG.md` / `LOCAL_RULES.md` | 编码代理契约与本地台账：**仅本地保留、不入库**（引用规范时以 `docs/CODING_STANDARDS.md` §7 为准） | 本地 | 2026-11-10 |
 
@@ -78,6 +78,7 @@
 | [`icon-design/archive/README.md`](icon-design/archive/README.md) | 历史归档索引（initial / g34r 两批） | 历史 | 2026-11-10 |
 | [`icon-design/archive/g34r/icon-export/README.md`](icon-design/archive/g34r/icon-export/README.md) | G34R 导出包说明（历史评审板 408 KB 超 §18.2 阈值，按 HISTORICAL 保留原样） | 历史 | 2026-11-10 |
 | [`icon-design/scripts/README.md`](icon-design/scripts/README.md) | 图标导出脚本说明 | 现行 | 2026-11-10 |
+| [`icon-design/export-snapshot-index.md`](icon-design/export-snapshot-index.md) | 图标导出快照索引（G34O，已入库） | 现行 | 2026-11-10 |
 
 ## 七、docs/deploy-download-page/（自托管下载页基座）
 
@@ -91,10 +92,10 @@
 |---|---|---|---|
 | `assets/` | README 展示图（`readme-*`，§8.1 指定位，无 Markdown） | 现行 | 2026-11-10 |
 | `ci/branch-protection.json` | 分支保护口径单一来源（非 Markdown，不在文档改动范围） | 现行 | 2026-11-10 |
-| `agents/`（2 篇）、`project/`（1 篇） | **仅本地、不入库**：`docs/agents/`（GOTCHAS / CODE_STYLE）与 `docs/project/`（ADR-0001 本地原件） | 本地 | 2026-11-10 |
+| `agents/`（2 篇） | **仅本地、不入库**：`docs/agents/`（GOTCHAS / CODE_STYLE） | 本地 | 2026-11-10 |
+| [`project/KNOWN_GOTCHAS.md`](project/KNOWN_GOTCHAS.md) | 公开坑点台账（`#DP-31` 起，tracked）；同目录 `ADR-001-CRDT-vs-OT-Selection.md` 为本地原件 | 现行 | 2026-11-10 |
 | `screenshots/` | **未跟踪 WIP 截图暂存**（`mobile-ux-2026-10/` 4 张 + `.gitkeep`，§8.1.3） | WIP | 2026-11-10 |
 | `_devarchive/` | 空目录（已 gitignore） | — | 2026-11-10 |
-| `icon-design/export-snapshot-index.md` | **未跟踪 WIP**：图标导出快照索引（本轮只登记，不修改） | WIP | 2026-11-10 |
 
 ## 九、docs/ 之外的同体系文档（目录级）
 
@@ -103,7 +104,7 @@
 | [`.github/`](../.github/) | CI 工作流与治理配置说明（2 篇；`workflows/*` 不在文档改动范围） | 现行 | 2026-11-10 |
 | [`.githooks/README.md`](../.githooks/README.md) | 本地 Git 钩子说明（pre-commit 四级回退、pre-push gitleaks） | 现行 | 2026-11-10 |
 | [`_archive/`](../_archive/) | 归档 6 篇（`执行记录/2026-11/` 与 `INDEX.md`） | 历史 | 2026-11-10 |
-| [`server/`](../server/) | Python 同步服务说明（1 篇），改动需先跑 `cd server && pytest tests -q` | 现行 | 2026-11-10 |
+| [`server/`](../server/) | Python 同步服务（无说明文档，0 篇），改动需先跑 `cd server && pytest tests -q` | 现行 | 2026-11-10 |
 | [`core/`](../core/)、[`feature/`](../feature/) | 模块级说明各 1 篇 | 现行 | 2026-11-10 |
 | `local/`（2 篇）、`.workbuddy-ai/`（6 篇） | 本地维护层与工具资产，**未随仓库分发** | 本地 | 2026-11-10 |
 
@@ -111,6 +112,6 @@
 
 1. **新增文档**：归入 `docs/` 对应目录并在本文件相应节补一行；`状态` 按上文口径判定；同时更新 [`README.md`](README.md) 的分组表。
 2. **取代 / 归档**：被取代的文档在行内把 `状态` 改为 `废弃` 并写后继路径；需移走的入 `_archive/docs-archive-<YYYYMMDD>/`（保留原相对路径），**不删除**；本仓既有 `_archive/`（含 `INDEX.md`）沿用。
-3. **本地层与分发边界**：`AGENTS.md` 家族、`docs/agents/`、`docs/project/`、`local/`、`.workbuddy-ai/` 只做目录级说明，引用时必须标注「仅本地保留、不入库」。
-4. **未跟踪 WIP**：`docs/icon-design/export-snapshot-index.md`、`docs/screenshots/**` 当前未入库，`状态` 列标 `WIP`，整理时不得修改其内容；入库后再转为常规条目。
+3. **本地层与分发边界**：`AGENTS.md` 家族、`docs/agents/`、`local/`、`.workbuddy-ai/` 只做目录级说明，引用时必须标注「仅本地保留、不入库」；`docs/project/KNOWN_GOTCHAS.md` 为例外，已入库分发。
+4. **未跟踪 WIP**：`docs/screenshots/**` 当前未入库，`状态` 列标 `WIP`，整理时不得修改其内容；入库后再转为常规条目。
 5. **核对日期**：整仓复核时统一刷新。

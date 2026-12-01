@@ -31,7 +31,7 @@ A native Android code & text editor with a built-in terminal, Markdown preview, 
 - **集成终端** — 基于 Proot 架构的终端模拟器，无需设备 root（rootfs 未随包分发，详见 [THIRD_PARTY_NOTICES](docs/THIRD_PARTY_NOTICES.md)）
 - **文件浏览** — 本地 / FTP / SFTP 文件系统抽象，支持目录监听、书签、全文搜索
 - **安全加固** — Native C 反调试 + Play Integrity + APK/DEX 校验 + AES-256-GCM 文件加密，数据库层 SQLCipher 加密
-- **离线优先同步** — CRDT（无冲突复制数据类型）引擎，可选配 Python 中继服务（`server/`，实验性）
+- **离线优先同步（底座阶段）** — CRDT（无冲突复制数据类型）同步底座（`core:crdt` / `core:sync`）已实现，用户入口计划中（阶段 B 未接线）；`server/` 为实验性 Python 中继服务，当前不与端侧协议互通
 - **多标签编辑** — 同时打开多个文件，快速切换
 - **实验性 LSP** — 多语言 Language Server Protocol 客户端（Python / Kotlin / JS / Java / Go / Dart）
 - **Git 与插件** — GitHub 仓库导入；PF4J 插件系统
@@ -156,7 +156,7 @@ A: 请勿公开 issue。通过 [SECURITY.md](.github/SECURITY.md) 的私密披�
 - **Built-in terminal** — Proot-based shell emulator, no device root needed (rootfs not bundled; see [THIRD_PARTY_NOTICES](docs/THIRD_PARTY_NOTICES.md))
 - **Files: local / FTP / SFTP** — filesystem abstraction, directory watch, bookmarks, full-text search
 - **Security hardened** — Native anti-debug, Play Integrity, APK/DEX verification, AES-256-GCM encryption, SQLCipher database
-- **Offline-first CRDT sync** — conflict-free replicated data types; optional Python relay server (`server/`, experimental)
+- **Offline-first CRDT sync (foundation)** — CRDT sync foundation (`core:crdt` / `core:sync`) implemented; user entry planned (stage B not wired). The experimental Python relay (`server/`) does not yet interoperate with the client protocol.
 - **Multi-tab editing** — open multiple files and switch instantly
 - **Experimental LSP** — language server client for Python / Kotlin / JS / Java / Go / Dart
 - **Git & plugins** — GitHub repo import; PF4J extension system

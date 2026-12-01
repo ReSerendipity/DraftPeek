@@ -9,6 +9,7 @@
  * - 二进制文件检测
  * - 文件编码检测
  * - 文件写入性能
+ * - 富文本 Markdown 保存→读回往返（真实 EditorRepositoryImpl）
  * - 内部文件路径判断
  *
  * 参考：core/common 模块中的 PerformanceBenchmark。
@@ -22,8 +23,11 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.draftpeek.core.data.repository.EditorFileRepositoryImpl
 import com.draftpeek.core.domain.repository.EditorFileReadOutcome
 import com.draftpeek.core.domain.repository.EditorFileRepository
+import com.draftpeek.feature.editor.repository.EditorRepositoryImpl
 import java.io.File
+import java.util.UUID
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -57,6 +61,9 @@ class FileReadBenchmark {
 
     /** 测试文件目录 */
     private lateinit var testDir: File
+
+    /** 本条基准用例独有的内部文件，结束后按精确路径删除。 */
+    private var richTextFile: File? = null
 
     /**
      * 测试前初始化方法。
@@ -218,6 +225,35 @@ class FileReadBenchmark {
                 repository.writeFile(uri, content)
             }
         }
+    }
+
+    @Test
+    fun benchmarkEditorRichTextSaveRoundTrip() {
+        val repository = EditorRepositoryImpl(context.applicationContext)
+        val file = File(context.filesDir, "user_files/benchmark_r1_${UUID.randomUUID()}.md")
+        file.parentFile?.mkdirs()
+        file.writeText("seed")
+        richTextFile = file
+        val uri = android.net.Uri.fromFile(file)
+        val content = buildString {
+            repeat(500) { index ->
+                append("## Section ${index + 1}\n\n")
+                append("Paragraph with **bold**, *italic*, `code`, and [link](https://example.com).\n\n")
+            }
+        }
+
+        benchmarkRule.measureRepeated {
+            runBlocking {
+                repository.writeFile(uri, content).getOrThrow()
+                val readBack = repository.readFile(uri)
+                check(readBack.content == content)
+            }
+        }
+    }
+
+    @After
+    fun cleanupRichTextFile() {
+        richTextFile?.takeIf { it.isFile }?.delete()
     }
 
     /**

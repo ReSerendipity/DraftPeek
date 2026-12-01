@@ -34,6 +34,6 @@
 | 评审/决议/回流 | `docs/reports/2026-10-15-架构评审台账.md`（LEDGER-001~007） |
 | 覆盖率爬坡 | `docs/reports/2026-10-15-覆盖率爬坡计划.md`（feature/editor+browser 90 天） |
 | 排障摘要 | `docs/reports/2026-10-15-失败签名机制与排障路径摘要.md` |
-| 完整排障台账（本地） | 根 `FIX_LOG.md`（失败签名 sig 检索）、`docs/agents/GOTCHAS.md`（#DP-01 起递增，2026-10-21 本地最新为 #DP-24） |
+| 完整排障台账 | 根 `FIX_LOG.md`（失败签名 sig 检索）、[`docs/project/KNOWN_GOTCHAS.md`](project/KNOWN_GOTCHAS.md)（`#DP-31` 起公开台账，编号持续递增；本地历史分片 `docs/agents/GOTCHAS.md` 不随仓库分发） |
 | 版本/灰度/回滚 | `docs/VERSIONING.md` |
 | 发布检查 | `docs/RELEASE_CHECKLIST.md` |
