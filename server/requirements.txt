@@ -16,8 +16,8 @@ uvicorn==0.54.0
 pycrdt==0.14.13
 
 # ── Cloud Sync Server (server/sync_server/main.py) ─────────────────────────
-fastapi==0.162.2
-python-multipart==0.0.33
+fastapi==0.165.0
+python-multipart==0.0.34
 aiosqlite==0.22.1
 
 # ── Play Integrity Server (server/integrity_server.py) ────────────────────
