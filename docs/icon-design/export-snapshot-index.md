@@ -28,7 +28,7 @@
 
 ## 当前生效链路
 
-[AndroidManifest.xml](file:///C:/Users/Doro/APP/repository/DraftPeek/app/src/main/AndroidManifest.xml#L36-L37)：
+[AndroidManifest.xml](../../app/src/main/AndroidManifest.xml#L36-L37)：
 
 - `android:icon="@mipmap/ic_launcher"`
 - `android:roundIcon="@mipmap/ic_launcher_round"`
