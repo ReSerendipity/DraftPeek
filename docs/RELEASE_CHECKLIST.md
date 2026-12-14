@@ -46,13 +46,15 @@
 
 - [ ] draft Release 已生成：APK + AAB + `.sha256` + `sbom.cdx.json`（CycloneDX 1.5 组件清单，
       由 `scripts/generate_sbom.py` 从 `app/gradle.lockfile` 生成，与 APK 同一 run 产出；
-      release.yml「Verify artifacts present」对它 fail-closed）五类附件齐全（APK、AAB、`.sha256`、`mapping.txt`、`sbom.cdx.json`）
+      release.yml「Verify artifacts present」对它 fail-closed）附件齐全（APK、AAB、两份 `.sha256`、
+      `mapping.txt`、`sbom.cdx.json`，外加聚合清单 `SHA256SUMS.txt`）
 - [ ] **APK 体积基线（T7）**：production release APK 基线 **≈35.2 MB**（ABI=arm64-v8a/armeabi-v7a/x86_64，
       x86 已裁剪；x86_64 保留供 CI macrobenchmark）。体积异常（≥+15%）时在 Release 说明中注明原因
 - [ ] 哈希取的是**本次 run** 的资产：重跑 `release.yml` 会覆盖同名资产并换 APK 哈希
       （同 tag 树两次构建实测：AAB 摘要不变、APK 由 `af76e377…` 变 `ad62508e…`，大小一致）。
       因此报告/验签前重新下载一次，别引用上一轮的数字
-- [ ] 本地抽查完整性：下载 APK 后 `sha256sum -c *.apk.sha256` 通过
+- [ ] 本地抽查完整性：把 Release 资产下到同一目录后 `sha256sum -c SHA256SUMS.txt` 整批通过
+      （只验单个文件用 `sha256sum -c app-production-release.apk.sha256` 亦可）
 - [ ] SBOM 抽查：`python scripts/generate_sbom.py --verify sbom.cdx.json` 通过，
       组件数与 Release 说明一致（口径与已知缺口见 SBOM metadata 的 `draftpeek:*` 属性）
 - [ ] Release 说明中的 SHA256 与 `.sha256` 文件一致

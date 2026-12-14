@@ -183,14 +183,21 @@ jobs:
           APK_PATH=$(find app/build/outputs/apk/production/release -name "*.apk" | head -1)
           AAB_PATH=$(find app/build/outputs/bundle/productionRelease -name "*.aab" | head -1)
 
+          # 摘要文件写成 GNU coreutils 的标准格式 `<64位哈希>  <基名>`（两个空格、文件名不含目录前缀），
+          # 这样 `sha256sum -c` 在资产同目录下可直接跑。旧实现只写裸哈希（65 字节），
+          # 校验命令会报 "no properly formatted lines"，v1.1.2 的资产就是这个格式，已不可改。
           APK_SHA256=$(sha256sum "$APK_PATH" | awk '{print $1}')
+          APK_NAME=$(basename "$APK_PATH")
           echo "APK_SHA256=$APK_SHA256" >> $GITHUB_OUTPUT
-          echo "$APK_SHA256" > "${APK_PATH}.sha256"
+          printf '%s  %s\n' "$APK_SHA256" "$APK_NAME" > "${APK_PATH}.sha256"
+          (cd "$(dirname "$APK_PATH")" && sha256sum -c "${APK_NAME}.sha256")
 
           if [ -n "$AAB_PATH" ]; then
             AAB_SHA256=$(sha256sum "$AAB_PATH" | awk '{print $1}')
+            AAB_NAME=$(basename "$AAB_PATH")
             echo "AAB_SHA256=$AAB_SHA256" >> $GITHUB_OUTPUT
-            echo "$AAB_SHA256" > "${AAB_PATH}.sha256"
+            printf '%s  %s\n' "$AAB_SHA256" "$AAB_NAME" > "${AAB_PATH}.sha256"
+            (cd "$(dirname "$AAB_PATH")" && sha256sum -c "${AAB_NAME}.sha256")
           fi
 
           echo "APK SHA256: $APK_SHA256"
@@ -230,6 +237,31 @@ jobs:
           python3 scripts/generate_sbom.py --verify "$SBOM_FILE"
           cp "$SBOM_FILE" "dist-release/sbom.cdx.json"
           echo "已归档 sbom.cdx.json（$(stat -c%s "$SBOM_FILE" 2>/dev/null || stat -f%z "$SBOM_FILE") bytes）"
+          # §10.1「产物必须可校验」：聚合 SHA256SUMS.txt 必须在全部资产（含两份 .sha256 sidecar、
+          # mapping.txt、sbom.cdx.json）都已拷进 dist-release 之后再生成，且不能把清单自身算进去。
+          # 每行 `<64位哈希>  <文件名>`（两个空格、只写基名不写目录），这样把 Release 资产下到
+          # 同一目录后 `sha256sum -c SHA256SUMS.txt` 一条命令即可整批校验。
+          # 旧版 v1.1.2 及之前没有这份清单，已发布资产不动（§5 破坏性动作红线），仅对未来的发布生效。
+          # 名单先用 find 显式排除 SHA256SUMS.txt 读进数组，再逐行追加：**不要**图省事写成
+          # 先 `: > SHA256SUMS.txt` 再 `for f in *` 追加——那样 glob 一定把清单自身算进去，
+          # 记的还是「自己此刻为空」的哈希 e3b0c442…，下一轮校验必然对不上（本地实测）。
+          # `for f in *; do …; done | sort > SHA256SUMS.txt` 这种尾部重定向写法看着能躲开，
+          # 实则靠 glob 展开与管道右端创建文件的先后顺序，属竞态，结果不可依赖。
+          ( cd dist-release
+            rm -f SHA256SUMS.txt
+            mapfile -t sums_files < <(find . -maxdepth 1 -type f ! -name SHA256SUMS.txt -printf '%f\n' | LC_ALL=C sort)
+            test "${#sums_files[@]}" -gt 0 || { echo "::error::dist-release 为空，无法生成 SHA256SUMS.txt"; exit 1; }
+            : > SHA256SUMS.txt
+            for f in "${sums_files[@]}"; do
+              printf '%s  %s\n' "$(sha256sum "$f" | awk '{print $1}')" "$f" >> SHA256SUMS.txt
+            done
+            sha256sum -c SHA256SUMS.txt )
+          # 清单行数必须与产物个数相等（漏一个 = glob 或拷贝没覆盖到），这里 fail-closed 兜住。
+          listed=$(grep -c '' dist-release/SHA256SUMS.txt)
+          staged=$(find dist-release -type f ! -name SHA256SUMS.txt | wc -l)
+          test "$listed" -eq "$staged" \
+            || { echo "::error::SHA256SUMS.txt 只列了 $listed 个文件，dist-release 实有 $staged 个"; exit 1; }
+          echo "SHA256SUMS.txt 已生成并自校验通过（覆盖 $listed 个产物）"
           # 拍平到 dist-release/：publish 与 benchmark 都从这里取，glob 不再依赖 gradle 输出目录结构
           ls -l dist-release
           echo "已暂存 $(find dist-release -type f | wc -l) 个文件"
@@ -274,10 +306,13 @@ jobs:
       - name: Verify artifacts present
         run: |
           set -eu
-          for glob in "*.apk" "*.apk.sha256" "*.aab" "*.aab.sha256" "mapping.txt" "sbom.cdx.json"; do
+          for glob in "*.apk" "*.apk.sha256" "*.aab" "*.aab.sha256" "mapping.txt" "sbom.cdx.json" "SHA256SUMS.txt"; do
             n=$(find dist-release -type f -name "$glob" | wc -l)
             test "$n" -ge 1 || { echo "::error::dist-release 里缺 $glob（匹配 $n 个），拒绝建 Release"; exit 1; }
           done
+          # 跨 job 后再验一遍：download-artifact 落到这里的清单若被截断/改名，
+          # `sha256sum -c` 会当场报红，不会把一个校验不了的 Release 发出去。
+          ( cd dist-release && sha256sum -c SHA256SUMS.txt )
           ls -l dist-release
 
       - name: Create GitHub Release
@@ -295,6 +330,7 @@ jobs:
             dist-release/*.aab.sha256
             dist-release/mapping.txt
             dist-release/sbom.cdx.json
+            dist-release/SHA256SUMS.txt
           body: |
             ## DraftPeek ${{ env.RELEASE_TAG }}
 
@@ -302,8 +338,11 @@ jobs:
             - 将下方 APK 文件下载到设备安装即可
 
             ### 完整性验证
+            - 把本 Release 的全部资产下载到同一目录后一条命令整批校验：`sha256sum -c SHA256SUMS.txt`
+            - 只验单个文件也可以：`sha256sum -c app-production-release.apk.sha256`
             - APK SHA256: `${{ needs.build.outputs.apk_sha256 }}`
-            - 验证命令: `sha256sum -c *.apk.sha256`
+            - AAB SHA256: `${{ needs.build.outputs.aab_sha256 }}`
+            - 摘要格式：每行 `<64位十六进制哈希>  <文件名>`（两个空格、只写基名），符合 GNU coreutils `sha256sum -c` 约定
             - APK 已使用正式签名密钥签名（APK Signature Scheme v2+v3）
             - 组件清单（SBOM）：`sbom.cdx.json`（CycloneDX 1.5 JSON，由 `scripts/generate_sbom.py` 从 `app/gradle.lockfile` 依赖锁定生成，与 APK 同一 run 产出）
 

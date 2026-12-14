@@ -26,7 +26,7 @@
 | PATCH | 向后兼容的 Bug 修复 | 安全补丁、UI 修复、性能优化 |
 | PRERELEASE | 预发布标识 | `-alpha.N`、`-beta.N`、`-rc.N` |
 
-- **唯一权威版本位**：`gradle.properties` 的集中版本位 `draftpeek.version.major` / `draftpeek.version.minor` / `draftpeek.version.patch`（当前 `1.1.1`，截至 2026-11-16）。**另注**：本地存在 `v1.1.2` tag（`524d784`，2026-11-16，富文本保存修复），CHANGELOG 已补该条；但当前版本位仍为 1.1.1，是否作为已发布版本登记待 owner 确认。
+- **唯一权威版本位**：`gradle.properties` 的集中版本位 `draftpeek.version.major` / `draftpeek.version.minor` / `draftpeek.version.patch`（当前 `1.1.2`，实测于 2026-12-14；`versionCode = 10102`）。**发布登记实况（2026-12-14 取证，替换此前「待 owner 确认」口径）**：GitHub Release `v1.1.2`（id 447174788，标题 *DraftPeek v1.1.2*）已 **published**（`draft=false`，`published_at=2026-11-19T03:26:59Z`），**1.1.2 属已发布版本**；`gradle.properties` 版本位也已抬到 1.1.2（`e3b09c0`，2026-12-04），CHANGELOG 亦已落 `## [1.1.2] - 2026-11-16`，三处一致（`scripts/check_version_consistency.py --strict --tag v1.1.2` 退出码 0）。**但 tag 提交不在主干可达集**：`v1.1.2` → `524d784`（2026-11-16），`git merge-base --is-ancestor v1.1.2 HEAD` 退出码 1；该提交只在 `origin/release/v1.1.2` 上，未并回 `main`，且主干历史里**没有与之同树的提交**。影响与选点规则见 §5.1，发布验收记录见 `docs/execution/RELEASE_VERIFICATION.md`。
 - **必须同步的其它版本位**：`app/build.gradle.kts` 从 `gradle.properties` 读取版本位，**勿手改**；`versionCode` 由 `bumpVersion` task 自动核算，不手写。
 - **versionCode 规则（本仓特有，不得丢失）**：
   - 公式：`versionCode = MAJOR * 10000 + MINOR * 100 + PATCH`（示例：`1.0.30` → `10030`）。
@@ -82,8 +82,12 @@ PASS / FAIL / SKIP，SKIP = 判据已定义但本轮无数据源；`--strict` �
 
 | 产物 | 构建位置 | 标签 / 命名 | 完整性手段 |
 |---|---|---|---|
-| Android APK（release 包） | **远端**（GitHub Actions runner） | `vX.Y.Z`（不可变 semver tag；不使用 floating latest） | `SHA256SUMS.txt`（`.apk.sha256`）防传输损坏；APK 本身走 Android 签名（`apksigner verify --verbose`），签名密钥存 GitHub Secrets、不入库 |
+| Android APK（release 包） | **远端**（GitHub Actions runner） | `vX.Y.Z`（不可变 semver tag；不使用 floating latest） | 收录进聚合 `SHA256SUMS.txt` + 同名 `*.apk.sha256`；APK 本身走 Android 签名（`apksigner verify --verbose`），签名密钥存 GitHub Secrets、不入库 |
+| Android AAB（release 包） | **远端**（同一 run） | `*.aab` | 收录进聚合 `SHA256SUMS.txt` + 同名 `*.aab.sha256` |
+| 聚合校验清单 | **远端**（`release.yml` 的 `build` job 生成，`publish` job 复核后上传） | `SHA256SUMS.txt`（每行 `<64位十六进制哈希>  <文件名>`，文件名取 Release 资产基名） | 与全部已发布产物（`.apk` / `.aab` / `mapping.txt` / `sbom.cdx.json` 及两份 `.sha256` sidecar）逐一同目录可校验；`sha256sum -c SHA256SUMS.txt` 直接可跑 |
 | SBOM（组件清单） | **远端**（与 APK 同一 run 生成） | `sbom.cdx.json`（CycloneDX 1.5 JSON） | 由 `scripts/generate_sbom.py` 从 `app/gradle.lockfile`（STRICT 依赖锁定）+ `settings.gradle.kts` 一方模块生成并自校验；release.yml 对其 fail-closed（缺失/校验不过即拒绝发布） |
+
+- **摘要格式标准（2026-12-14 起）**：单文件 sidecar `*.apk.sha256` / `*.aab.sha256` 与聚合 `SHA256SUMS.txt` 一律写成 GNU coreutils 可解析的 `<64位哈希>  <基名>`（两个空格、文件名不含目录前缀），使 `sha256sum -c` 在 Release 资产同目录下即可直接校验。**历史例外**：`v1.1.2` 及其之前上传的 `.sha256` 资产是 65 字节「仅哈希 + 换行」格式，不含文件名，**不能** `sha256sum -c`；已发布资产按 §5 破坏性动作红线不予改动，核对方式见 `docs/execution/RELEASE_VERIFICATION.md`（用 GitHub Asset `digest` 字段交叉比对）。
 
 - 不使用容器镜像；不使用 Tauri ed25519 更新器签名（本仓为原生 Android，非 Tauri 壳）。
 - **不使用 GPG 分离签名**（2026-10-18 裁决撤掉，见 §10.6）。
@@ -97,7 +101,8 @@ PASS / FAIL / SKIP，SKIP = 判据已定义但本轮无数据源；`--strict` �
   - 全部 Zip/Jar/Tar 归档任务禁用条目时间戳并按固定顺序写入
     （根 `build.gradle.kts` 的 `AbstractArchiveTask` 约束，2026-11-05 起在库）。
   - CI 固定 `temurin JDK 17`。
-  - 每次 Release 构建后生成 SHA256 校验和，GitHub Release 附 `.apk.sha256`；用户可用 `sha256sum -c app-release.apk.sha256` 校验。
+  - 每次 Release 构建后生成标准格式摘要，GitHub Release 附单文件 `*.apk.sha256` / `*.aab.sha256`
+    与聚合 `SHA256SUMS.txt`；把全部资产下到同一目录后 `sha256sum -c SHA256SUMS.txt` 一条命令即可校验。
   - **APK 级可复现性尚未达成**：AGP 打包（zipflinger）/R8/native strip 不受上述归档约束，
     同 tag 树两次构建的 APK 摘要漂移仍须按 `docs/RELEASE_CHECKLIST.md` §5 实测对比——该约束
     落地后须重测一次双跑摘要并把结论登记回该清单。
@@ -126,6 +131,8 @@ PASS / FAIL / SKIP，SKIP = 判据已定义但本轮无数据源；`--strict` �
 
 截至 2026-10-17 实测：`git tag | wc -l` = 21，其中 `git tag --no-merged HEAD` = 10 不可达——两枚版本 tag（`v1.0.31`、`v1.0.32`）与 8 枚 `ci-verify-*`。**回退或核对一律用「主干等价提交」列，不要用 tag 列。**
 
+2026-12-14 复测（同一组命令，HEAD=`2490eae`）：`git tag --list | wc -l` = 25，`git tag --no-merged HEAD` = 11 不可达——三枚版本 tag（`v1.0.31`、`v1.0.32`、`v1.1.2`）与 8 枚 `ci-verify-*`。新增的不可达项 `v1.1.2` **不是历史身份改写造成**，而是 tag 打在了未并回 `main` 的 `origin/release/v1.1.2` 分支上：该 tag 提交 `524d784` 与 `main` 的分叉点（`git merge-base HEAD v1.1.2`）是 `433e5c5`，其修复提交 `0fff644` / `433e5c5` 本身**在主干可达集内**（`git merge-base --is-ancestor 0fff644 HEAD` 退出码 0），只有那枚「release bump」提交留在了分支上。`main` 是另行以 `e3b09c0 chore: bump patch version to 1.1.2`（2026-12-04，树 `be1942cf40b0fc6f8f68d8ec7ad98baa7aa52ef1`）独立抬到 1.1.2 的，与 tag 树相差 33 个路径。
+
 | 版本号 | tag 指向提交（主干不可达） | 内容树 | 主干等价提交（同树） | 主干侧提交标题 |
 |---|---|---|---|---|
 | 1.0.31 | `74e4a8ac3` | `08a367440873840d48b0e1ed8ff9b26fc812b1d8` | `d1f4bf0` | `release(v1.0.31): bump version + changelog (#82)`（draft Release 从未发布，见 CHANGELOG 该版说明） |
@@ -133,6 +140,7 @@ PASS / FAIL / SKIP，SKIP = 判据已定义但本轮无数据源；`--strict` �
 | 1.0.33 | `4e37384`（主干可达，非改写提交） | `cf1f7a7fa9a29ad417bd4702e1a4ea546c2a4fc2` | `4e37384`（即 tag 提交自身） | `release(v1.0.33): bump version + changelog`（2026-10-29） |
 | 1.1.0 | `9b05f8a`（主干可达） | `61f2c83ef613a1d088eb8f46b2d2fccc76018031` | `9b05f8a`（即 tag 提交自身） | `release(v1.1.0): bump version + changelog`（2026-11-15；启动回归，draft 未发布） |
 | 1.1.1 | `9f65b94`（主干可达） | `be1c4a4774ba042b3fe795be9ec2c45123b597e7` | `9f65b94`（即 tag 提交自身） | `release(v1.1.1): bump version + changelog`（2026-11-16；修复启动回归，已发布） |
+| 1.1.2 | `524d784`（**主干不可达**，仅在 `origin/release/v1.1.2`） | `664a6ef0981c62f56f92e47d4a9f2b6bcca3ca41` | **主干无同树提交**（2026-12-14 实测：`git log --format='%H %T' HEAD` 与 `git rev-list --format='%T' HEAD` 均零命中；全 ref 范围内该树只属于 `524d784` 自身，不得假称同树）。**可用的等价锚点**：tag 提交的父提交 `433e5c5`（主干可达），与 tag 树只差 3 个路径（`CHANGELOG.md` / `docs/release-governance.md` / `gradle.properties`），即「tag 树 = 主干 `433e5c5` 树 + 版本位与 CHANGELOG 落版」 | 主干侧承载同一版本号的提交是 `e3b09c0`（2026-12-04）`chore: bump patch version to 1.1.2 [skip-ledger]`，**树不同**（`be1942cf…`，与 tag 树相差 33 个路径）；`433e5c5..HEAD` 共 11 个提交——**线上 v1.1.2 资产的内容落后当前 main 11 个提交** |
 
 判据用**树（tree）相等**，不用 patch-id 或提交信息：改写只换提交元数据与 SHA，内容树不变。以下三条命令均为只读，可复核本表：
 
@@ -145,7 +153,9 @@ git log --format='%H %T' HEAD | grep "$(git rev-parse 'v1.0.32^{tree}')"   # 主
 规则：
 
 - 需要「回到某一版的代码状态」（排障回归、比对差异、选回退点）时，按本表检出**主干等价提交**；表内没有的版本号，先用上面三条命令求出同树提交并回填本表，再动手。
-- 发布新版本时同步登记本表一行（tag 提交 / 树 / 主干等价提交三元组），并顺手跑一次 `git tag --no-merged HEAD` 确认新增 tag 可达；不可达即说明 tag 建在了非主干提交上，须在发版流程内处置。
+- **主干无同树提交时（如 1.1.2）**：不存在可用的「主干等价提交」，不得拿分叉点或同版本位提交冒充同树。要复现线上 Release 的内容只能按 tag 检出（`git checkout v1.1.2`）；要在主干上继续演进则用该版本位的**主干提交**（1.1.2 → `e3b09c0`）起步，并在验收记录里写明「tag 树 ≠ 主干树、两者不等价」，比对差异时把 33 个路径的差量当作待解释项而不是噪音。
+- 发布新版本时同步登记本表一行（tag 提交 / 树 / 主干等价提交三元组），并顺手跑一次 `git tag --no-merged HEAD` 确认新增 tag 可达；不可达即说明 tag 建在了非主干提交上，须在发版流程内处置。**v1.1.2 就是这条的漏网实例**：tag 打在 `release/v1.1.2` 分支上且该分支从未并回 `main`，等于线上 Release 资产来自一条主干外的提交线。今后发版按 §3 第 5～6 步在**已合入 main 的 HEAD** 上打 tag；若确实必须从发布分支出包，须在同批次把该分支并回 `main`（或改打主干提交）后再推 tag，使 `git tag --no-merged HEAD` 不列出它。
+- 每次发布后按 §10.5 落一份 `docs/execution/RELEASE_VERIFICATION.md`（家族白名单放行路径），登记 Release 元数据、资产清单、SHA256 交叉核对结果与「未验证」项。
 
 ## 6. Hotfix 与 SLA
 
@@ -207,7 +217,7 @@ git log --format='%H %T' HEAD | grep "$(git rev-parse 'v1.0.32^{tree}')"   # 主
 - [ ] `./gradlew lint` 无新增 error
 - [ ] `./gradlew assembleRelease` 构建成功
 - [ ] APK 签名验证通过（`apksigner verify --verbose`）
-- [ ] SHA256 校验和已生成（`.apk.sha256`）
+- [ ] SHA256 校验和已生成：聚合 `SHA256SUMS.txt` + 标准格式单文件 `*.apk.sha256` / `*.aab.sha256`（三项的数值须与 GitHub Release 资产的 `digest` 字段一致）
 - [ ] 安全模块（AntiDebug / ApkIntegrityChecker）在 Release APK 上正常工作
 - [ ] Git tag 已推送，触发 release.yml
 - [ ] 本次新打的版本 tag 在主干可达集内（`git tag --no-merged HEAD` 不再列出它），且已在 §5.1 对照表登记「tag 提交 / 内容树 / 主干等价提交」三元组

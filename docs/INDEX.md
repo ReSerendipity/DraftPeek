@@ -35,6 +35,7 @@
 | [`VERSIONING.md`](VERSIONING.md) | 版本管理规范（已收敛为指针 → `release-governance.md`） | 现行 | 2026-11-10 |
 | [`release-governance.md`](release-governance.md) | 发布总纲：版本位、灰度、回滚、§5.1 tag 可达性对照 | 现行 | 2026-11-10 |
 | [`RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md) | 发布前人工检查清单（与 CI 门禁分工） | 现行 | 2026-11-10 |
+| [`execution/RELEASE_VERIFICATION.md`](execution/RELEASE_VERIFICATION.md) | 发布验证产物（规范 §10.5）：Release 元数据、资产摘要交叉核对、版本位取证、tag 祖先异常影响与「未验证」清单 | 现行 | 2026-12-14 |
 | [`CODING_STANDARDS.md`](CODING_STANDARDS.md) | 可移植性 / 依赖 / Git 卫生 + §7 交付体规范单一来源 | 现行 | 2026-11-10 |
 | [`DATABASE_MIGRATION_STRATEGY.md`](DATABASE_MIGRATION_STRATEGY.md) | Room / SQLCipher 迁移策略 | 现行 | 2026-11-10 |
 | [`HANDOVER_GUIDE.md`](HANDOVER_GUIDE.md) | 接管者指引（最小可执行起点） | 现行 | 2026-11-10 |
