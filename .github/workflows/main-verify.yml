@@ -18,8 +18,10 @@
 #      不走 branches/main/protection API：读该端点需要 Administration 权限，而
 #      Actions 的 permissions: 合法 key 里根本没有 administration，GITHUB_TOKEN
 #      拿不到这个权限（首版误写 administration: read，导致整个 workflow 文件解析
-#      失败——run 名退化成文件路径、无任何 job 日志）。远端与文件的一致性由
-#      scripts/apply_branch_protection.py 负责，本守卫只管按声明补跑。
+#      失败——run 名退化成文件路径、无任何 job 日志）。远端与文件的一致性由 owner 按
+#      ruleset 只读比对负责（2026-12-14 起保护承载在 ruleset governance-baseline / id 25559028，
+#      经典 branches/main/protection 端点实测 404，apply_branch_protection.py 已不适用），
+#      本守卫只管按声明补跑。
 #   2) 判定不能用「check runs 总数 > 0」。实测 main HEAD 25abb17 上唯一的
 #      check run 来自 Dependabot 的 dynamic workflow（与质量门禁无关），
 #      按总数判定会被这类噪音骗过，导致守卫永远跳过补跑。
@@ -74,22 +76,25 @@ jobs:
       # context → 提供该 context 的 workflow 文件。
       # 新增必需检查时两边同步：docs/ci/branch-protection.json 的 contexts
       # 与这里的映射；映射缺项时本守卫只能 ::warning 无法补跑（见下方 owner 判空）。
-      # 三项均为 live 分支保护的必需检查（2026-10-14 gh api 实测），按 live 对齐；
-      # 校验方式：python scripts/apply_branch_protection.py（无参只读）须报 [OK] 无漂移。
-      # 注意：Server CI (Python)、DCO Check、Instrumented Tests 维持非必需分级，勿登记进
-      # branch-protection.json 的 contexts；Server CI 的分级与本地阻断式门禁（改动
-      # server/** 提交前须在 server/ 跑 pytest tests -q 全绿，含红灯升级/回退处置）
-      # 以随仓库分发的 docs/README.md「Server 改动验证门禁」为权威条目。
+      # 2026-12-14 按线上实况（ruleset governance-baseline，id 25559028，active）对齐：
+      # required_status_checks = Build & Test | layout | Secret Scan (gitleaks, full history)。
+      # 校验方式**不再是** apply_branch_protection.py——它打的是经典 branches/main/protection，
+      # 该端点 2026-12-14 实测返回 404「Branch not protected」（保护由 ruleset 承载），脚本只读
+      # 即 FAIL 退出 1。改判只读命令：gh api repos/<owner>/<repo>/rulesets/25559028，
+      # 与本仓 docs/ci/branch-protection.json 的 _live_ruleset.required_status_checks 逐项比对。
+      # 注意：`Lock Integrity (server lock resolvability)`（security.yml）与 Server CI (Python)、
+      # DCO Check、Instrumented Tests 均属**非必需**分级——security.yml 那个 job 仍会随 push 报告，
+      # 但不在 ruleset 的必需清单里，红不阻断 main，勿再登记进 contexts 或本映射。
       # 本映射的键集合必须与 branch-protection.json 的 contexts 逐项相等 —— 必需检查
       # 清单只有那一处真相，这里只是 context → owner workflow 的查询表。往映射里
-      # 多登记一条非必需检查（如 Server CI (Python)、DCO Check、Instrumented Tests）
-      # 不会让探针去补跑它们（它只遍历 contexts），却会让两份清单各说各话、下次改动
-      # 时重新长出漂移，故禁止。将来若把某项升为必需：先在同一次改动里往 contexts 与
-      # 本映射各加一行，再跑只读检测确认 [OK]；owner 尚未预登记，升必需时一并补。
+      # 多登记一条非必需检查（如 Server CI (Python)、DCO Check、Instrumented Tests、
+      # Lock Integrity）不会让探针去补跑它们（它只遍历 contexts），却会让两份清单各说各话、
+      # 下次改动时重新长出漂移，故禁止。将来若把某项升为必需：先在同一次改动里往 contexts 与
+      # 本映射各加一行，再跑 ruleset 只读比对确认一致；owner 尚未预登记，升必需时一并补。
       CONTEXT_OWNERS: |
         Build & Test=android.yml
         layout=structure-guard.yml
-        Lock Integrity (server lock resolvability)=security.yml
+        Secret Scan (gitleaks, full history)=gitleaks.yml
 
     steps:
       - name: Checkout governance config

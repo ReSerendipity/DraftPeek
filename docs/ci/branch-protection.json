@@ -1,11 +1,11 @@
 {
-  "_comment": "分支保护单一来源。改这里 → 跑 scripts/apply_branch_protection.py --apply。",
+  "_comment": "分支保护事实源（声明式记录，不是写入器）。⚠️ 2026-12-14 实测：`gh api repos/ReSerendipity/DraftPeek/branches/main/protection` 返回 404「Branch not protected」——本仓 main 的保护**不在经典分支保护上，而由 ruleset 承载**（见 _live_ruleset）。因此 `scripts/apply_branch_protection.py --apply`（走经典 PUT）**不可再运行**：它只读就会 FAIL 退出 1，加 --apply 则会在经典 API 上凭空建出一份与 ruleset 并存的第二套保护。远端改动今后走 ruleset API，且属平台设置变更、须仓库 owner 单独授权。",
   "owner": "ReSerendipity",
   "repo": "DraftPeek",
   "branch": "main",
   "policy": {
-    "required_approving_review_count": 1,
-    "dismiss_stale_reviews": true,
+    "required_approving_review_count": 0,
+    "dismiss_stale_reviews": false,
     "require_code_owner_reviews": false,
     "require_last_push_approval": false,
     "strict": false,
@@ -19,15 +19,39 @@
     "lock_branch": false,
     "allow_fork_syncing": false,
     "restrictions": null,
-    "bypass_note": "admin（ReSerendipity，仓库 owner）可绕过 PR 要求直推 main；其他协作者必须走 PR + 1 审批。个人账号仓库不支持用户级 bypass，以 enforce_admins=false 实现。"
+    "bypass_note": "ruleset 的 deletion / non_fast_forward 与必需检查同样可被 bypass：实测 bypass_actors = Integration 29110（GitHub Actions/集成，always）+ User 259081123（仓库 owner，always），且当前登录用户 `current_user_can_bypass=always`。语义等价于旧口径的 enforce_admins=false：owner/admin 直推 main 不经远端必需检查，唯一阻断点是本地门禁。require_extra_approval_for_unattributed_changes=true（经典模型无此字段）——无归属变更仍需额外批准。"
   },
   "contexts": [
     "Build & Test",
     "layout",
-    "Lock Integrity (server lock resolvability)"
+    "Secret Scan (gitleaks, full history)"
   ],
   "required_conversation_resolution": false,
-  "_server_ci_note": "Server CI (Python) 维持非必需分级（其 push 触发带 paths: server/** 过滤，登记为必需会让不触碰 server/ 的 PR 永久 Expected-BLOCKED）。改动 server/** 的有主阻断式验证 = 本地门禁：提交前必须在 server/ 目录跑 pytest tests -q 全绿，权威条目见 docs/README.md「Server 改动验证门禁」。升为必需检查需仓库 owner 单独授权，并同步本文件 contexts、main-verify.yml 的 CONTEXT_OWNERS、server-ci.yml 触发器（去掉 PR 侧依赖前须先保证 main 每提交都报告），再 apply_branch_protection.py --apply 写回远端。",
-  "_measured_at": "2026-10-14T00:00Z（gh api repos/ReSerendipity/DraftPeek/branches/main/protection 实测：contexts 三项 / review=1 / conv_res=false / strict=false / enforce_admins=false；本文件此前停留在 2026-09-28 意图态未与 live 对齐）",
-  "_meets_reality": "live 已改为：require PR(1 approval) + enforce_admins=false；owner/admin 直推 main 免 PR，其余账号强制 PR。admin 直推豁免意味着远端必需检查拦不住 owner——server/** 的阻断点对 owner 走的是本地门禁（见 _server_ci_note 与 docs/README.md）。"
+  "_live_ruleset": {
+    "carrier": "repository ruleset（不是经典分支保护）",
+    "id": 25559028,
+    "name": "governance-baseline",
+    "target": "branch",
+    "enforcement": "active",
+    "ref_include": ["refs/heads/main"],
+    "rules": ["deletion", "non_fast_forward", "pull_request", "required_status_checks"],
+    "required_status_checks": ["Build & Test", "layout", "Secret Scan (gitleaks, full history)"],
+    "strict_required_status_checks_policy": false,
+    "required_approving_review_count": 0,
+    "dismiss_stale_reviews_on_push": false,
+    "require_code_owner_review": false,
+    "require_last_push_approval": false,
+    "required_review_thread_resolution": false,
+    "require_extra_approval_for_unattributed_changes": true,
+    "allowed_merge_methods": ["merge", "squash", "rebase"],
+    "bypass_actors": [
+      {"actor_id": 29110, "actor_type": "Integration", "bypass_mode": "always"},
+      {"actor_id": 259081123, "actor_type": "User", "bypass_mode": "always"}
+    ],
+    "companion_tag_ruleset": {"id": 25559056, "name": "tag-protection-v", "target": "tag", "ref_include": ["refs/tags/v*"], "rules": ["deletion", "non_fast_forward", "update"], "current_user_can_bypass": "never"},
+    "_read_command": "gh api repos/ReSerendipity/DraftPeek/rulesets/25559028"
+  },
+  "_server_ci_note": "Server CI (Python) 维持非必需分级（其 push 触发带 paths: server/** 过滤，登记为必需会让不触碰 server/ 的 PR 永久 Expected-BLOCKED）。改动 server/** 的有主阻断式验证 = 本地门禁：提交前必须在 server/ 目录跑 pytest tests -q 全绿，权威条目见 docs/README.md「Server 改动验证门禁」。升为必需检查需仓库 owner 单独授权，并同步本文件 contexts、main-verify.yml 的 CONTEXT_OWNERS、server-ci.yml 触发器（去掉 PR 侧依赖前须先保证 main 每提交都报告），再按 ruleset API 写回远端（不是 apply_branch_protection.py，见 _comment）。",
+  "_measured_at": "2026-12-14T00:00Z（gh api 实测：rulesets 列表 = governance-baseline(25559028, active) + tag-protection-v(25559056, active)；rulesets/25559028 = required_status_checks 三项 [Build & Test | layout | Secret Scan (gitleaks, full history)]、required_approving_review_count=0、strict=false、bypass 两个 always actor；branches/main/protection = HTTP 404「Branch not protected」。此前本文件登记的是 2026-10-14 经典保护态（contexts 含 Lock Integrity (server lock resolvability) / review=1），与 2026-10-27 起生效的 ruleset 已漂移，现按 ruleset 实况回填。）",
+  "_meets_reality": "实况 = ruleset 承载：require PR 但审批数 0（即 PR 可不需批准，只卡必需检查与 unattributed 额外批准）+ owner/集成 bypass always。与经典保护的关键差异有两条必须记住：① 审批要求是 0 而不是 1——若 owner 认为应当要求 1 个批准，那是**平台设置变更**，须单独授权后改 ruleset，本文件只做如实登记，不自行抬高；② `Lock Integrity (server lock resolvability)`（security.yml 的 job）仍会随 push 报告，但**已不在 ruleset 的必需检查清单里**，它的红不会阻断 main，只作非必需分级项看。owner 的 bypass=always 意味着远端必需检查拦不住 owner 直推——server/** 的阻断点对 owner 走的是本地门禁（见 _server_ci_note 与 docs/README.md）。"
 }

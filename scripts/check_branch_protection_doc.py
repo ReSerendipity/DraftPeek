@@ -15,8 +15,10 @@ AGENTS.md「同一失败签名第二次出现禁止同方向再试」，把它�
      为 true 时反过来禁止仍写着 false（否则文档描述的保护强度低于实况）；
   5. 第 2 节必须引用实测标记字段名（_measured_at 或 _meets_reality），且该字段在 JSON 里真实存在——
      防止文档指向一个并不存在的「实测口径」。
-本脚本只管「文档 vs 本 JSON」的形式一致性；「本 JSON vs 远端实况」由只读的
-scripts/apply_branch_protection.py 负责，两者互补，别把后者的期望写死进文档。
+本脚本只管「文档 vs 本 JSON」的形式一致性；「本 JSON vs 远端实况」不由本脚本管，也**不得**再用
+scripts/apply_branch_protection.py 判（2026-12-14 实测：该脚本走的经典 branches/main/protection
+对本仓 main 返回 404，保护已迁到 ruleset），改用只读命令 `gh api repos/<owner>/<repo>/rulesets/25559028`
+比对本 JSON 的 `_live_ruleset` 与 `contexts`。两者互补，别把后者的期望写死进文档。
 退出码 2 保留给「文件/节缺失、JSON 解析失败」这类工具或数据故障——与「检查不过」
 区分开，避免把读不到当成通过或当成违规。
 """
@@ -114,7 +116,9 @@ def main() -> int:
         for p in problems:
             print("  - " + p)
         print("修法：按 %s 改写 docs/CODING_STANDARDS.md 第 2 节（委托值、写明豁免、引用实测标记）；"
-              "文档与本 JSON 之外的「本 JSON vs 远端实况」用只读命令 python scripts/apply_branch_protection.py（不加 --apply）判。"
+              "文档与本 JSON 之外的「本 JSON vs 远端实况」用只读命令 gh api repos/<owner>/<repo>/rulesets/25559028 判——"
+              "**不要**再用 python scripts/apply_branch_protection.py（含不加 --apply 的只读模式）："
+              "2026-12-14 实测该脚本走的经典 branches/main/protection 对本仓 main 返回 404，只读必然 FAIL。"
               % json_path.name)
         return 1
     print("[bp-doc] 一致：第 2 节已点名单一来源、把名单委托给 contexts、未复述条数、豁免与实测标记均对得上")

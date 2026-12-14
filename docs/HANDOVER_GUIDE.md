@@ -11,7 +11,7 @@
 
 ## 2. 门禁与验证（改动必读）
 
-- 必需检查的名单与条数以 `docs/ci/branch-protection.json` 的 `contexts` 为单一来源（本节不重复列举）：按职责分三类——**Build & Test**、**layout**（根布局 + domain←data 边界 + 模块方向 R1-R7 + spec-refs + 文件行数上限）、**Lock Integrity**。改动涉及任一，必须本地过对应脚本。
+- 必需检查的名单与条数以 `docs/ci/branch-protection.json` 的 `contexts` 为单一来源（本节不重复列举具体值）：按职责分三类——**Build & Test**（android.yml）、**layout**（structure-guard.yml：根布局 + domain←data 边界 + 模块方向 R1-R7 + spec-refs + 文件行数上限）、**Secret Scan (gitleaks, full history)**（gitleaks.yml）。改动涉及任一，必须本地过对应脚本。`security.yml` 的 `Lock Integrity (server lock resolvability)` 自 2026-12-14 实测起**已不在必需检查清单内**（仍随 push 报告，红不阻断 main），载体是 ruleset `governance-baseline`（id 25559028）而非经典分支保护。
 - 覆盖率门禁：`coverage-baseline.json` 单一真相，棘轮只升不降；`scripts/check_coverage_gate.py --ratchet` 报告缺失即 FAIL。改模块必更新基线（新增模块还要 codecov.yml）。
 - Server 改动（`server/**`）：提交前必须 `cd server && pytest tests -q` 全绿（`docs/README.md`「Server 改动验证门禁」）。
 - 本地 Gradle 规避：`--no-daemon --max-workers=1`（Robolectric 锁假红）；只跑 CI 变体 `:app:testDevDebugUnitTest`；库模块任务名 `testDebugUnitTest`；验证单类加 `--tests "*XxxTest*"`（防 Paparazzi 录制 golden）。

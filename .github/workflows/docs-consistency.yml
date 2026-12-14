@@ -51,7 +51,11 @@ jobs:
 
   # P1: 文档 vs 分支保护单一来源的一致性（期望值全部从 JSON 派生，脚本内不写死条数）
   # 分工：本 job 管「docs/CODING_STANDARDS.md 第 2 节 vs docs/ci/branch-protection.json」；
-  #       「该 JSON vs 远端实况」由只读脚本 scripts/apply_branch_protection.py 人工/巡检核对。
+  #       「该 JSON vs 远端实况」**不能**再用 scripts/apply_branch_protection.py 判——
+  #       2026-12-14 实测经典 branches/main/protection 返回 404（保护由 ruleset 承载），
+  #       该脚本只读即 FAIL 退出 1。改由只读命令人工/巡检比对：
+  #       gh api repos/ReSerendipity/DraftPeek/rulesets/25559028（governance-baseline）
+  #       对照本 JSON 的 _live_ruleset 与 contexts。
   # 分级：维持非必需检查（勿擅自登记进 branch-protection.json 的 contexts——升必需需 owner 授权）。
   bp-doc:
     runs-on: ubuntu-latest

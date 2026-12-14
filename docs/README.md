@@ -117,7 +117,10 @@
 - **升为必需检查的前置条件**（若将来改变裁决）：先去掉 `server-ci.yml` push 档的 `paths` 过滤或
   保证每个 main 提交都有该 context，否则不触碰 server/ 的 PR 会永久 Expected-BLOCKED；再同步
   `docs/ci/branch-protection.json` 的 contexts 与 `main-verify.yml` 的 CONTEXT_OWNERS（owner 已预登记），
-  并由 owner 授权跑 `python scripts/apply_branch_protection.py --apply` 写回远端。
+  并由 owner 授权写回远端。**⚠️ 写回入口已变（2026-12-14 实测）**：main 的保护承载在 ruleset
+  `governance-baseline`（id 25559028），经典 `branches/main/protection` 端点返回 404，
+  `python scripts/apply_branch_protection.py --apply` 走的是经典 PUT —— 现在跑它只读即 FAIL 退出 1，
+  强行绕过则会在经典 API 凭空建出与 ruleset 并存的第二套保护。改走 ruleset API 并单独取得 owner 授权。
 
 ## 治理与勘误速查（2026-09-18）
 

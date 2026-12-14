@@ -4,6 +4,17 @@
 用法：
     python scripts/apply_branch_protection.py            # 只读漂移检测
     python scripts/apply_branch_protection.py --apply     # 幂等写入远端
+
+⚠️ 2026-12-14 实况：本仓 main 的**经典分支保护已不存在**——
+`gh api repos/ReSerendipity/DraftPeek/branches/main/protection` 返回 404
+「Branch not protected」，保护改由 **ruleset** 承载
+（`governance-baseline` id 25559028，active；`tag-protection-v` id 25559056）。
+本脚本只走经典端点，因此**当前只读即 FAIL 退出 1，这是预期的工具失效而非保护缺失**，
+不得据此判定「main 无保护」，更不得用 `--apply` 去经典 API 凭空建出第二套保护。
+判「本 JSON vs 远端实况」请改用只读命令：
+    gh api repos/ReSerendipity/DraftPeek/rulesets/25559028
+对照 docs/ci/branch-protection.json 的 `_live_ruleset` 与 `contexts`。
+若要恢复本脚本的可用性，需先由仓库 owner 裁决保护载体（属平台设置变更），再改本脚本。
 """
 
 from __future__ import annotations
