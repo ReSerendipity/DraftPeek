@@ -9,7 +9,6 @@ build/
 /local.properties
 
 # IDE files
-/.idea/
 *.iml
 .DS_Store
 .cxx/
