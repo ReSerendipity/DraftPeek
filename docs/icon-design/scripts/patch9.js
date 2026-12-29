@@ -1,6 +1,6 @@
 // v9: precision refinement round on top-4 marks (G4/G9/G7/G1) + small-size simplified variants
 const fs = require('fs');
-const P = 'C:/Users/Doro/.qwenworkcn/workspace/mtpvei2btqrqc5zn/gen8.js';
+const P = '<AI_WORKSPACE>/gen8.js';
 let h = fs.readFileSync(P, 'utf8');
 
 // --- G9R phyllotaxis refined: growth-front coloring (i=21/20/19), phase rotation, geometric dot growth ---

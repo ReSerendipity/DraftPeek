@@ -2,7 +2,7 @@
 import json, os
 from PIL import Image, ImageDraw
 
-OUT = r'C:/Users/Doro/.qwenworkcn/workspace/mtpvei2btqrqc5zn/outputs/DraftPeek-icon-export-g34o'
+OUT = r'<AI_WORKSPACE>/outputs/DraftPeek-icon-export-g34o'
 geo = json.load(open(os.path.join(OUT, 'geometry.json')))
 SS = 4
 

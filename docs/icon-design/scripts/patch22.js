@@ -1,6 +1,6 @@
 // v9.6: three G34 refinements — uniform density / accelerating fan / off-center peek
 const fs = require('fs');
-const P = 'C:/Users/Doro/.qwenworkcn/workspace/mtpvei2btqrqc5zn/gen8.js';
+const P = '<AI_WORKSPACE>/gen8.js';
 let h = fs.readFileSync(P, 'utf8');
 const r = (x, y) => { if (!h.includes(x)) { console.error('MISS:', String(x).slice(0, 70)); process.exitCode = 1; } else h = h.split(x).join(y); };
 

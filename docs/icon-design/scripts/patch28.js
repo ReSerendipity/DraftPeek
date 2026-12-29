@@ -1,5 +1,5 @@
 const fs = require('fs');
-const P = 'C:/Users/Doro/.qwenworkcn/workspace/mtpvei2btqrqc5zn/patch26.js';
+const P = '<AI_WORKSPACE>/patch26.js';
 let lines = fs.readFileSync(P, 'utf8').split('\n');
 const startIdx = lines.findIndex(l => l.includes('const marker'));
 const endIdx = lines.findIndex(l => l.includes("+ marker);"));

@@ -1,7 +1,7 @@
 // v11.3: eye-window-gap fix for G58/G59 — head enlarged to 12u, r5 circular window cut via mask,
 // red eye dot r2.2 floating at window center with 2.8u gap (eye white). Single-variable: nothing else changes.
 const fs = require('fs');
-const P = 'C:/Users/Doro/.qwenworkcn/workspace/mtpvei2btqrqc5zn/gen8.js';
+const P = '<AI_WORKSPACE>/gen8.js';
 let h = fs.readFileSync(P, 'utf8');
 const r = (a, b) => { if (!h.includes(a)) { console.error('MISS:', a.slice(0, 70)); process.exitCode = 1; } else h = h.split(a).join(b); };
 

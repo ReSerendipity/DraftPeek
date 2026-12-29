@@ -1,6 +1,6 @@
 // v10.1: four more G34 envelope variants — two-pin, page-crop, migrating hole, clashing fans
 const fs = require('fs');
-const P = 'C:/Users/Doro/.qwenworkcn/workspace/mtpvei2btqrqc5zn/gen8.js';
+const P = '<AI_WORKSPACE>/gen8.js';
 let h = fs.readFileSync(P, 'utf8');
 const rad = d => d * Math.PI / 180;
 const fx = v => v.toFixed(1);

@@ -1,6 +1,6 @@
 # DraftPeek 前端工程体系评估报告
 
-> 评估对象：`C:/Users/Doro/DraftPeek`（Android 原生 UI 层：Jetpack Compose + Material 3 + 自研 DesignSystem）
+> 评估对象：`<REPO_ROOT>`（Android 原生 UI 层：Jetpack Compose + Material 3 + 自研 DesignSystem）
 > 评估版本：v1.0.30（10030）· 评估日期：2026-09-04
 > 方法论：所有数字均来自本机实际执行（§4 验收命令 + 扩展核查），**无任何虚构指标**。
 
@@ -184,7 +184,7 @@ print("OK: 四语言键集合一致")
 ---
 
 ## ⑥ 硬约束声明
-- 本报告所有数字（版本、违规计数、键集合、测试数、模块数、构建结果、Preview 数）均来自对 `C:/Users/Doro/DraftPeek` 的**实际命令执行**与**文件读取**，未虚构任何 UI 测试覆盖或性能指标。
+- 本报告所有数字（版本、违规计数、键集合、测试数、模块数、构建结果、Preview 数）均来自对 `<REPO_ROOT>` 的**实际命令执行**与**文件读取**，未虚构任何 UI 测试覆盖或性能指标。
 - 唯一未给出精确数值的项：`assembleDevDebug` 增量耗时（240s 内未完成，已如实标注，未估算）；重组次数（确认无监控，非"为 0"）。
 - 对提示词前提的两处修正已写入事实核对表：① 终端为纯 Compose（非 View/Compose 混合）；② `baseline-prof.txt` 实际存在。
 

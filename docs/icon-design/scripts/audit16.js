@@ -1,5 +1,5 @@
 const fs = require('fs');
-const h = fs.readFileSync('C:/Users/Doro/.qwenworkcn/workspace/mtpvei2btqrqc5zn/index.html', 'utf8');
+const h = fs.readFileSync('<AI_WORKSPACE>/index.html', 'utf8');
 const num = parseFloat;
 let allOk = true;
 const ids = [];

@@ -1,6 +1,6 @@
 // v9.5: five math/CS challengers — line envelope, git graph, interference, hilbert, morse
 const fs = require('fs');
-const P = 'C:/Users/Doro/.qwenworkcn/workspace/mtpvei2btqrqc5zn/gen8.js';
+const P = '<AI_WORKSPACE>/gen8.js';
 let h = fs.readFileSync(P, 'utf8');
 
 // --- G34 line envelope: 7 chords tangent to r12 circle, chords of r27 disc ---

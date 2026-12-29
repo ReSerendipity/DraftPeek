@@ -1,5 +1,5 @@
 const fs = require('fs');
-const P = 'C:/Users/Doro/.qwenworkcn/workspace/mtpvei2btqrqc5zn/gen8.js';
+const P = '<AI_WORKSPACE>/gen8.js';
 let h = fs.readFileSync(P, 'utf8');
 const oldStr = "    + ids.map(id => card(marks.find(m => m.id === id))).join('\\n') + (vi === 0 ? stripHtml : '')).join('\\n');";
 const newStr = "    + ids.map(id => card(marks.find(m => m.id === id)) + (id === 'g34o' ? stripHtml : '')).join('\\n')).join('\\n');";

@@ -1,6 +1,6 @@
 // v8: geometric precision system — strict grid, single stroke language, flat multi-color rhythm. Zero gradients, zero shadows.
 const fs = require('fs');
-const P = 'C:/Users/Doro/.qwenworkcn/workspace/mtpvei2btqrqc5zn/index.html';
+const P = '<AI_WORKSPACE>/index.html';
 
 const DEFS = `
 <defs>

@@ -1,6 +1,6 @@
 // v10.5: swallow built FROM LINES — contour stroke / horizontal raster / radial fan envelope
 const fs = require('fs');
-const P = 'C:/Users/Doro/.qwenworkcn/workspace/mtpvei2btqrqc5zn/gen8.js';
+const P = '<AI_WORKSPACE>/gen8.js';
 let h = fs.readFileSync(P, 'utf8');
 const rad = d => d * Math.PI / 180;
 const fx = v => v.toFixed(1);

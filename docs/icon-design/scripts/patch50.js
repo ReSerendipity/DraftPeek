@@ -1,7 +1,7 @@
 // v10.9: G50D/E — the faithful G34 construction applied to the swallow:
 // chord family between INNER envelope (core circle r9) and OUTER envelope (swallow contour), rays at 15° fan
 const fs = require('fs');
-const P = 'C:/Users/Doro/.qwenworkcn/workspace/mtpvei2btqrqc5zn/gen8.js';
+const P = '<AI_WORKSPACE>/gen8.js';
 let h = fs.readFileSync(P, 'utf8');
 const rad = d => d * Math.PI / 180;
 

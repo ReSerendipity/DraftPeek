@@ -1,7 +1,7 @@
 // v11.4: swallow versions OF THE G34 FAMILY ITSELF — chord rose with swallow-shaped hole + red eye dot with gap.
 // G34SW 居中燕孔 / G34SB 咬边燕孔 / G34SO 偏心燕孔. Chords tangent to the swallow hull; eye floats in the head lobe.
 const fs = require('fs');
-const P = 'C:/Users/Doro/.qwenworkcn/workspace/mtpvei2btqrqc5zn/gen8.js';
+const P = '<AI_WORKSPACE>/gen8.js';
 let h = fs.readFileSync(P, 'utf8');
 const rad = d => d * Math.PI / 180;
 const fx = v => v.toFixed(1);

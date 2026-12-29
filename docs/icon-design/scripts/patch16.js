@@ -1,5 +1,5 @@
 const fs = require('fs');
-const P = 'C:/Users/Doro/.qwenworkcn/workspace/mtpvei2btqrqc5zn/gen8.js';
+const P = '<AI_WORKSPACE>/gen8.js';
 let h = fs.readFileSync(P, 'utf8');
 
 // regenerate correctly scaled Lissajous (A 18.9, B 21.3 → reach 26.4 + 3 stroke ≈ 29.4)

@@ -1,11 +1,11 @@
 # DraftPeek 应用图标索引（仅保留当前 G34O 版本）
 
-> **迁移说明（2026-11-05）**：本索引原存于仓库外 `C:\Users\Doro\APP\repository\_app-icons\DraftPeek\`，现已迁入仓库。
+> **迁移说明（2026-11-05）**：本索引原存于仓库外 `<ICONS_REPO>/DraftPeek/`，现已迁入仓库。
 > 迁移时经 `git hash-object` 复验，13 个图标文件与仓库内正式位置字节一致（构建资源在 `app/src/main/res/`，商店 PNG 在 `docs/icon-design/icon-export-g34o/`），仓库外的冗余副本已删除。下表「导出文件名」一列仅为历史快照命名记录，磁盘上已无对应文件。
 
 ## 基线（只读）
 
-- 仓库：`C:\Users\Doro\APP\repository\DraftPeek`
+- 仓库：`<REPO_ROOT>`
 - 当前分支：`main`（跟踪 `origin/main`）
 - HEAD：`e18f4d0bba8fb69d9cf522d520b39a19daae9c74`
 - `git status`：仅存在未跟踪目录 `docs/screenshots/`；未 checkout、未切换分支、未改动仓库跟踪文件

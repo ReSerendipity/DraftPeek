@@ -1,7 +1,7 @@
 // Export generator: G34R·红弦 → Android adaptive icon resources
 // 9 chords, 20° fan, tangent r12.5, half 23.7 on 100-grid; scale 1.08 → 108dp viewport
 const fs = require('fs');
-const OUT = 'C:/Users/Doro/.qwenworkcn/workspace/mtpvei2btqrqc5zn/outputs/DraftPeek-icon-export';
+const OUT = '<AI_WORKSPACE>/outputs/DraftPeek-icon-export';
 fs.mkdirSync(OUT + '/res', { recursive: true });
 fs.mkdirSync(OUT + '/store-png', { recursive: true });
 

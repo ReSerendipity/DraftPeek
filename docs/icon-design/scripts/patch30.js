@@ -1,6 +1,6 @@
 // v9.8: four more curve variants — offset ring, cardioid, tapered S ribbon, drifting ripples
 const fs = require('fs');
-const P = 'C:/Users/Doro/.qwenworkcn/workspace/mtpvei2btqrqc5zn/gen8.js';
+const P = '<AI_WORKSPACE>/gen8.js';
 let h = fs.readFileSync(P, 'utf8');
 const rad = d => d * Math.PI / 180;
 const px = (cx, cy, r, a) => (cx + r * Math.cos(rad(a))).toFixed(1);

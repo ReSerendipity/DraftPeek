@@ -1,6 +1,6 @@
 // fix G28 Lissajous scale: A 23→19.6, B 26→22.1 so max reach+stroke ≤ 30.6
 const fs = require('fs');
-const P = 'C:/Users/Doro/.qwenworkcn/workspace/mtpvei2btqrqc5zn/gen8.js';
+const P = '<AI_WORKSPACE>/gen8.js';
 let h = fs.readFileSync(P, 'utf8');
 let pts = [];
 for (let i = 0; i <= 120; i++) {

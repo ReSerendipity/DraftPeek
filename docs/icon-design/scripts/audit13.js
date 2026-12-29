@@ -1,5 +1,5 @@
 const fs = require('fs');
-const h = fs.readFileSync('C:/Users/Doro/.qwenworkcn/workspace/mtpvei2btqrqc5zn/index.html', 'utf8');
+const h = fs.readFileSync('<AI_WORKSPACE>/index.html', 'utf8');
 const num = parseFloat;
 for (const id of ['mk-g47','mk-g48','mk-g49']) {
   const a = h.indexOf('<symbol id="' + id + '"');

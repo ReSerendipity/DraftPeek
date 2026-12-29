@@ -1,5 +1,5 @@
 const fs = require('fs');
-const h = fs.readFileSync('C:/Users/Doro/.qwenworkcn/workspace/mtpvei2btqrqc5zn/index.html', 'utf8');
+const h = fs.readFileSync('<AI_WORKSPACE>/index.html', 'utf8');
 const num = parseFloat;
 let allOk = true;
 for (const id of ['mk-g4r','mk-g9r','mk-g9s','mk-g7r','mk-g1r']) {

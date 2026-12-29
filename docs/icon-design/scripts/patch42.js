@@ -1,6 +1,6 @@
 // v10.3: "center element" alternatives for the G34 hole — empty / block cursor / caret bar / red chord / red window
 const fs = require('fs');
-const P = 'C:/Users/Doro/.qwenworkcn/workspace/mtpvei2btqrqc5zn/gen8.js';
+const P = '<AI_WORKSPACE>/gen8.js';
 let h = fs.readFileSync(P, 'utf8');
 const rad = d => d * Math.PI / 180;
 const fx = v => v.toFixed(1);

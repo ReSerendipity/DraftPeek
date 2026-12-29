@@ -1,6 +1,6 @@
 // G34O final export: trim chords to r27 circle analytically, scale 100→108 viewport, emit XML + PNG geometry
 const fs = require('fs');
-const OUT = 'C:/Users/Doro/.qwenworkcn/workspace/mtpvei2btqrqc5zn/outputs/DraftPeek-icon-export-g34o';
+const OUT = '<AI_WORKSPACE>/outputs/DraftPeek-icon-export-g34o';
 ['res/drawable', 'res/mipmap-anydpi', 'res/values', 'res/values-night', 'store-png'].forEach(d => fs.mkdirSync(OUT + '/' + d, { recursive: true }));
 
 const C = 50, R = 27, K = 1.08;

@@ -1,7 +1,7 @@
 // v8.1: replace G8 (square tiling diagram) with three superior Fibonacci expressions:
 // G8 连续黄金螺旋 (tangent quarter-arc chain), G9 叶序点阵 (phyllotaxis), G10 黄金矩形极简
 const fs = require('fs');
-const P = 'C:/Users/Doro/.qwenworkcn/workspace/mtpvei2btqrqc5zn/gen8.js';
+const P = '<AI_WORKSPACE>/gen8.js';
 let h = fs.readFileSync(P, 'utf8');
 const r = (a, b) => { if (!h.includes(a)) { console.error('MISS:', a.slice(0, 70)); process.exitCode = 1; } else h = h.split(a).join(b); };
 

@@ -1,6 +1,6 @@
 # DraftPeek 发布版本管理评估报告
 
-> 评估对象：`C:/Users/Doro/DraftPeek`（Android 应用，GitHub Actions → GitHub Release draft）
+> 评估对象：`<REPO_ROOT>`（Android 应用，GitHub Actions → GitHub Release draft）
 > 评估日期：2026-09-04 ｜ 项目版本：v1.0.30 (10030)
 > 方法：先逐条核实评估提示词「事实锚点表」，再据真实代码/配置给出判定；不确定项标「未核实」并附核实命令（严守证据绑定铁律，未虚构任何门禁或渠道）。
 

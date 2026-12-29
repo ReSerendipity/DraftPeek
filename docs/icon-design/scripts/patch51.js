@@ -1,6 +1,6 @@
 // v10.9b: G56 — the swallow AS the envelope: each edge of the angular swallow, extended into a full chord, clipped to the main circle
 const fs = require('fs');
-const P = 'C:/Users/Doro/.qwenworkcn/workspace/mtpvei2btqrqc5zn/gen8.js';
+const P = '<AI_WORKSPACE>/gen8.js';
 let h = fs.readFileSync(P, 'utf8');
 
 // angular swallow outline (from G50), scaled 0.5 about (48,47) then re-centered

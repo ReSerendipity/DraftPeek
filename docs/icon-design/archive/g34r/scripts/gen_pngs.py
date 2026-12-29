@@ -2,7 +2,7 @@
 import json, os, math
 from PIL import Image, ImageDraw
 
-OUT = r'C:/Users/Doro/.qwenworkcn/workspace/mtpvei2btqrqc5zn/outputs/DraftPeek-icon-export'
+OUT = r'<AI_WORKSPACE>/outputs/DraftPeek-icon-export'
 geo = json.load(open(os.path.join(OUT, 'geometry.json')))
 SS = 4  # supersample factor
 

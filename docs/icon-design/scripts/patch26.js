@@ -1,6 +1,6 @@
 // v9.7: curve family — three beautified curved-line marks (mirroring G34R/X/O axes)
 const fs = require('fs');
-const P = 'C:/Users/Doro/.qwenworkcn/workspace/mtpvei2btqrqc5zn/gen8.js';
+const P = '<AI_WORKSPACE>/gen8.js';
 let h = fs.readFileSync(P, 'utf8');
 const rad = d => d * Math.PI / 180;
 const px = (cx, cy, r, a) => (cx + r * Math.cos(rad(a))).toFixed(1);

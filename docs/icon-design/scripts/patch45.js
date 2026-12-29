@@ -1,5 +1,5 @@
 const fs = require('fs');
-const P = 'C:/Users/Doro/.qwenworkcn/workspace/mtpvei2btqrqc5zn/gen8.js';
+const P = '<AI_WORKSPACE>/gen8.js';
 let h = fs.readFileSync(P, 'utf8');
 const anchor = "{id:'g52', code:'G52', name:'燕掠弦窗', gene:'SWALLOW × ENVELOPE · 九弦窗 + 红燕掠过', c:'两个母题的嵌合:九弦弦窗是「窗」,红燕掠窗而过是「览」——轻览的全部动作被一个瞬间收拢。'},";
 if (!h.includes(anchor)) { console.error('anchor MISS'); process.exit(1); }

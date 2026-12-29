@@ -1,5 +1,5 @@
 const fs = require('fs');
-let h = fs.readFileSync('C:/Users/Doro/.qwenworkcn/workspace/mtpvei2btqrqc5zn/patch26.js', 'utf8');
+let h = fs.readFileSync('<AI_WORKSPACE>/patch26.js', 'utf8');
 const oldBlock = `const marker = '</section>\\n\\n<section id="showcase"';
 if (!h.includes(marker)) { console.error('marker MISS'); process.exit(1); }
 h = h.replace(marker, `
@@ -14,5 +14,5 @@ const family = \`
   \${cards.join('\\n')}\`;
 h = h.slice(0, close) + family + h.slice(close);`;
 h = h.replace(oldBlock, newBlock);
-fs.writeFileSync('C:/Users/Doro/.qwenworkcn/workspace/mtpvei2btqrqc5zn/patch26.js', h);
+fs.writeFileSync('<AI_WORKSPACE>/patch26.js', h);
 console.log('patch26 insertion anchor switched to g34o article');

@@ -1,6 +1,6 @@
 // v11.1: 3 poses × 3 line styles = 9 marks (horizontal rows / flight-axis rows / contour stroke)
 const fs = require('fs');
-const P = 'C:/Users/Doro/.qwenworkcn/workspace/mtpvei2btqrqc5zn/gen8.js';
+const P = '<AI_WORKSPACE>/gen8.js';
 let h = fs.readFileSync(P, 'utf8');
 
 const POSES = {

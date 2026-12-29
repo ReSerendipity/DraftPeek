@@ -1,7 +1,7 @@
 // v11: G57 燕蓄 — SINGLE VARIABLE change: G34R rose kept identical, only the hole profile becomes a swallow.
 // Each chord's foot of perpendicular lands exactly on the swallow outline (ray-cast), so the swallow is ENVELOPED by the chords.
 const fs = require('fs');
-const P = 'C:/Users/Doro/.qwenworkcn/workspace/mtpvei2btqrqc5zn/gen8.js';
+const P = '<AI_WORKSPACE>/gen8.js';
 let h = fs.readFileSync(P, 'utf8');
 
 // swallow outline (8 vertices, centered on (50,50), max radius ~15.6): head up, wings out, forked tail down
