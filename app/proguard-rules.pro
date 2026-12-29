@@ -498,3 +498,10 @@
 # SECURITY VULN-016: security-crypto (1.1.0-alpha06) fully removed.
 # Replaced by SecureFileStorage + SecurePreferences (self-built Keystore AES-256-GCM).
 # Keep rules no longer needed. Do NOT re-add.
+
+# commons-compress 1.28.0 可选压缩后端（zstd/xz）未打包进 Android APK；
+# AGP 9 R8 将缺失类判为错误，按 missing_rules.txt 抑制告警。
+-dontwarn com.github.luben.zstd.ZstdInputStream
+-dontwarn org.tukaani.xz.MemoryLimitException
+-dontwarn org.tukaani.xz.SingleXZInputStream
+-dontwarn org.tukaani.xz.XZInputStream

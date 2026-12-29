@@ -77,6 +77,8 @@ import com.draftpeek.feature.browser.sample.SampleFileManager
 @Composable
 fun SampleFilesScreen(onSampleClick: (String) -> Unit, onNavigateUp: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    // Compose lint LocalContextGetResourceValueCall: use applicationContext in callbacks
+    val appContext = context.applicationContext
     val listState = rememberLazyListState()
 
     val savedOrder by SampleFileManager.observeSampleOrder(context)
@@ -105,9 +107,9 @@ fun SampleFilesScreen(onSampleClick: (String) -> Unit, onNavigateUp: () -> Unit,
     val onCopyToFiles: (SampleFile) -> Unit = { sample ->
         val created = SampleFileManager.copySampleToUserFiles(context, sample)
         val msg = if (created != null) {
-            context.getString(R.string.browser_sample_copy_success, created)
+            appContext.getString(R.string.browser_sample_copy_success, created)
         } else {
-            context.getString(R.string.browser_sample_copy_failed)
+            appContext.getString(R.string.browser_sample_copy_failed)
         }
         Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
     }

@@ -1,6 +1,5 @@
 plugins {
     id("com.android.library")
-    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     alias(libs.plugins.paparazzi)
     jacoco
@@ -13,7 +12,6 @@ android {
 
     defaultConfig {
         minSdk = libs.versions.minSdk.get().toInt()
-        consumerProguardFiles("consumer-rules.pro")
 
         // 必须显式声明：AGP 默认使用 android.test.InstrumentationTestRunner，
         // 它不识别 JUnit4 注解，会让 BrandComponentsBehaviorTest 等用例无法执行。

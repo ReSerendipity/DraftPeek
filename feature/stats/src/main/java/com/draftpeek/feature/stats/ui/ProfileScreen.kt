@@ -148,6 +148,8 @@ fun ProfileScreen(
     val themeManageViewModel: ThemeManageViewModel = hiltViewModel()
     val importedThemes by themeManageViewModel.customThemes.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    // Compose lint LocalContextGetResourceValueCall: use applicationContext in callbacks
+    val appContext = context.applicationContext
     val isDark = LocalDarkTheme.current
 
     // 身份区（设计回函 v3 · 阶段 A）：状态由 AccountViewModel 驱动，五态见 AccountUiState。
@@ -206,7 +208,7 @@ fun ProfileScreen(
                     showClearCacheDialog = false
                     Toast.makeText(
                         context,
-                        context.getString(R.string.profile_cache_cleared),
+                        appContext.getString(R.string.profile_cache_cleared),
                         Toast.LENGTH_SHORT
                     ).show()
                 }
@@ -389,7 +391,7 @@ fun ProfileScreen(
         val intent = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
             type = "message/rfc822"
             putExtra(Intent.EXTRA_EMAIL, arrayOf("f*********@*********"))
-            putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.profile_feedback_email_subject))
+            putExtra(Intent.EXTRA_SUBJECT, appContext.getString(R.string.profile_feedback_email_subject))
             val deviceInfo = buildString {
                 appendLine("应用版本: $versionName")
                 appendLine("Android版本: ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})")
@@ -406,13 +408,13 @@ fun ProfileScreen(
             }
         }
         try {
-            context.startActivity(Intent.createChooser(intent, context.getString(R.string.profile_feedback_submit)))
+            context.startActivity(Intent.createChooser(intent, appContext.getString(R.string.profile_feedback_submit)))
             showFeedbackDialog = false
             feedbackText = ""
             feedbackScreenshots = emptyList()
-            Toast.makeText(context, context.getString(R.string.profile_feedback_thanks), Toast.LENGTH_LONG).show()
+            Toast.makeText(context, appContext.getString(R.string.profile_feedback_thanks), Toast.LENGTH_LONG).show()
         } catch (e: Exception) {
-            Toast.makeText(context, context.getString(R.string.profile_feedback_failed), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, appContext.getString(R.string.profile_feedback_failed), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -496,7 +498,11 @@ fun ProfileScreen(
 
     fun openSocialUrl(platform: SocialPlatform) {
         if (platform.url.isBlank()) {
-            Toast.makeText(context, context.getString(R.string.profile_social_coming_soon), Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context,
+                appContext.getString(R.string.profile_social_coming_soon),
+                Toast.LENGTH_SHORT
+            ).show()
             return
         }
 
@@ -558,10 +564,18 @@ fun ProfileScreen(
             }
 
             // 所有策略都失败，提示用户
-            Toast.makeText(context, context.getString(R.string.profile_social_open_failed), Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context,
+                appContext.getString(R.string.profile_social_open_failed),
+                Toast.LENGTH_SHORT
+            ).show()
         } catch (e: Exception) {
             Log.e(tag, "Unexpected error opening ${platform.name}", e)
-            Toast.makeText(context, context.getString(R.string.profile_social_open_failed), Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context,
+                appContext.getString(R.string.profile_social_open_failed),
+                Toast.LENGTH_SHORT
+            ).show()
         }
     }
 

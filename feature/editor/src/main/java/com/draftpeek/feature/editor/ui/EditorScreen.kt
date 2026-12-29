@@ -167,6 +167,8 @@ fun EditorScreen(
     settingsViewModel: SettingsViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
+    // Compose lint LocalContextGetResourceValueCall: use applicationContext in callbacks
+    val appContext = context.applicationContext
     var retryKey by remember { mutableIntStateOf(0) }
     val wrapper = remember(retryKey) { SoraEditorWrapper(context) }
     val wrapperError by wrapper.error.collectAsStateWithLifecycle()
@@ -295,7 +297,7 @@ fun EditorScreen(
                 if (!SecurityGate.isOperationAllowed()) {
                     Toast.makeText(
                         context,
-                        context.getString(R.string.security_operation_restricted),
+                        appContext.getString(R.string.security_operation_restricted),
                         Toast.LENGTH_SHORT
                     ).show()
                     return@let
@@ -306,13 +308,13 @@ fun EditorScreen(
                     }
                     Toast.makeText(
                         context,
-                        context.getString(R.string.editor_export_success),
+                        appContext.getString(R.string.editor_export_success),
                         Toast.LENGTH_SHORT
                     ).show()
                 } catch (e: Exception) {
                     Toast.makeText(
                         context,
-                        context.getString(R.string.editor_export_failed, e.message),
+                        appContext.getString(R.string.editor_export_failed, e.message),
                         Toast.LENGTH_SHORT
                     ).show()
                 }
@@ -428,20 +430,20 @@ fun EditorScreen(
             val displayText = when (message) {
                 is EditorMessage.SaveSuccess -> {
                     hapticController.confirm()
-                    context.getString(R.string.editor_save_success)
+                    appContext.getString(R.string.editor_save_success)
                 }
-                is EditorMessage.SaveInProgress -> context.getString(R.string.editor_saving_please_wait)
+                is EditorMessage.SaveInProgress -> appContext.getString(R.string.editor_saving_please_wait)
                 is EditorMessage.SaveFailed -> {
                     hapticController.reject()
                     val appError = message.error
-                    context.getString(appError.messageResId)
+                    appContext.getString(appError.messageResId)
                 }
                 is EditorMessage.LoadFailed -> {
                     hapticController.reject()
                     val appError = message.error
-                    context.getString(appError.messageResId)
+                    appContext.getString(appError.messageResId)
                 }
-                is EditorMessage.Info -> context.getString(message.messageResId)
+                is EditorMessage.Info -> appContext.getString(message.messageResId)
             }
             Toast.makeText(context, displayText, Toast.LENGTH_SHORT).show()
         }
@@ -1434,7 +1436,7 @@ fun EditorScreen(
                     val displayLang = if (lang.equals("markdown", ignoreCase = true)) "Markdown" else lang.uppercase()
                     Toast.makeText(
                         context,
-                        context.getString(R.string.editor_status_language_switch, displayLang),
+                        appContext.getString(R.string.editor_status_language_switch, displayLang),
                         Toast.LENGTH_SHORT
                     ).show()
                 },
@@ -1491,6 +1493,8 @@ fun EditorScreen(
             if (showBacklinksDialog) {
                 val backlinks = viewModel.backlinks.collectAsStateWithLifecycle().value
                 val context = LocalContext.current
+                // Compose lint LocalContextGetResourceValueCall: use applicationContext in callbacks
+                val appContext = context.applicationContext
                 BacklinksDialog(
                     backlinks = backlinks,
                     onBacklinkClick = { source ->
@@ -1506,7 +1510,7 @@ fun EditorScreen(
                         } catch (e: Exception) {
                             Toast.makeText(
                                 context,
-                                context.getString(R.string.editor_backlinks_open_failed),
+                                appContext.getString(R.string.editor_backlinks_open_failed),
                                 Toast.LENGTH_SHORT
                             ).show()
                         }

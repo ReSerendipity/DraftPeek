@@ -68,8 +68,10 @@ fun SnippetDetailDialog(
     var categoryExpanded by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
+    // Compose lint LocalContextGetResourceValueCall: use applicationContext in callbacks
+    val appContext = context.applicationContext
     fun resolveMessage(resId: Int): String = try {
-        context.getString(resId)
+        appContext.getString(resId)
     } catch (_: Resources.NotFoundException) {
         resId.toString()
     }

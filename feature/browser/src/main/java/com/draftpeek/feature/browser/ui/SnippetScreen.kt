@@ -123,6 +123,8 @@ fun SnippetScreen(
     var editingSnippet by remember { mutableStateOf<Snippet?>(null) }
     var showDeleteDialog by remember { mutableStateOf<Snippet?>(null) }
     val context = LocalContext.current
+    // Compose lint LocalContextGetResourceValueCall: use applicationContext in callbacks
+    val appContext = context.applicationContext
 
     // Language filter state (replaces category filter in the prototype)
     var selectedLanguage by remember { mutableStateOf("All") }
@@ -177,13 +179,13 @@ fun SnippetScreen(
                         }
                         Toast.makeText(
                             context,
-                            context.getString(R.string.browser_snippet_export_success),
+                            appContext.getString(R.string.browser_snippet_export_success),
                             Toast.LENGTH_SHORT
                         ).show()
                     } catch (e: Exception) {
                         Toast.makeText(
                             context,
-                            context.getString(R.string.browser_snippet_export_failed, e.message),
+                            appContext.getString(R.string.browser_snippet_export_failed, e.message),
                             Toast.LENGTH_SHORT
                         ).show()
                     }
@@ -206,14 +208,14 @@ fun SnippetScreen(
                     }
                     Toast.makeText(
                         context,
-                        context.getString(R.string.browser_file_create_success),
+                        appContext.getString(R.string.browser_file_create_success),
                         Toast.LENGTH_SHORT
                     ).show()
                     navController.navigate("editor/${Uri.encode(uri.toString())}")
                 } catch (e: Exception) {
                     Toast.makeText(
                         context,
-                        context.getString(R.string.browser_file_create_failed, e.message),
+                        appContext.getString(R.string.browser_file_create_failed, e.message),
                         Toast.LENGTH_SHORT
                     ).show()
                 }

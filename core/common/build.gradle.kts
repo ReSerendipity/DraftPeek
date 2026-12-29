@@ -1,6 +1,5 @@
 plugins {
     id("com.android.library")
-    id("org.jetbrains.kotlin.android")
     id("com.google.dagger.hilt.android")
     id("com.google.devtools.ksp")
     jacoco
@@ -18,7 +17,6 @@ android {
 
     defaultConfig {
         minSdk = libs.versions.minSdk.get().toInt()
-        consumerProguardFiles("consumer-rules.pro")
 
         // R1: 远程策略验签公钥（X.509 DER base64）。为空 → verifySignature fail-closed。
         buildConfigField(

@@ -45,6 +45,8 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun NewFolderDialog(onDismiss: () -> Unit, viewModel: FileBrowserViewModel) {
     val context = LocalContext.current
+    // Compose lint LocalContextGetResourceValueCall: use applicationContext in callbacks
+    val appContext = context.applicationContext
     val scope = rememberCoroutineScope()
     var folderName by remember { mutableStateOf("") }
     BrandDialog(
@@ -65,7 +67,7 @@ internal fun NewFolderDialog(onDismiss: () -> Unit, viewModel: FileBrowserViewMo
                     if (folderName.isBlank()) {
                         Toast.makeText(
                             context,
-                            context.getString(R.string.browser_error_folder_name_empty),
+                            appContext.getString(R.string.browser_error_folder_name_empty),
                             Toast.LENGTH_SHORT
                         ).show()
                         return@BrandFilledButton
@@ -74,7 +76,7 @@ internal fun NewFolderDialog(onDismiss: () -> Unit, viewModel: FileBrowserViewMo
                     if (existing) {
                         Toast.makeText(
                             context,
-                            context.getString(R.string.browser_error_folder_exists),
+                            appContext.getString(R.string.browser_error_folder_exists),
                             Toast.LENGTH_SHORT
                         ).show()
                         return@BrandFilledButton
@@ -83,13 +85,13 @@ internal fun NewFolderDialog(onDismiss: () -> Unit, viewModel: FileBrowserViewMo
                     if (created) {
                         Toast.makeText(
                             context,
-                            context.getString(R.string.browser_folder_create_success),
+                            appContext.getString(R.string.browser_folder_create_success),
                             Toast.LENGTH_SHORT
                         ).show()
                     } else {
                         Toast.makeText(
                             context,
-                            context.getString(R.string.browser_folder_create_failed),
+                            appContext.getString(R.string.browser_folder_create_failed),
                             Toast.LENGTH_SHORT
                         ).show()
                     }
@@ -110,6 +112,8 @@ internal fun NewFolderDialog(onDismiss: () -> Unit, viewModel: FileBrowserViewMo
 @Composable
 internal fun RenameFileDialog(fileToRename: FileItem, onDismiss: () -> Unit, viewModel: FileBrowserViewModel) {
     val context = LocalContext.current
+    // Compose lint LocalContextGetResourceValueCall: use applicationContext in callbacks
+    val appContext = context.applicationContext
     val scope = rememberCoroutineScope()
     val renameTarget = fileToRename
     var newName by remember(renameTarget) { mutableStateOf(renameTarget?.name ?: "") }
@@ -136,7 +140,7 @@ internal fun RenameFileDialog(fileToRename: FileItem, onDismiss: () -> Unit, vie
                     if (trimmed.isEmpty()) {
                         Toast.makeText(
                             context,
-                            context.getString(R.string.browser_error_name_empty),
+                            appContext.getString(R.string.browser_error_name_empty),
                             Toast.LENGTH_SHORT
                         ).show()
                         return@BrandFilledButton
@@ -145,7 +149,7 @@ internal fun RenameFileDialog(fileToRename: FileItem, onDismiss: () -> Unit, vie
                         val ok = viewModel.renameFile(item, trimmed)
                         Toast.makeText(
                             context,
-                            context.getString(
+                            appContext.getString(
                                 if (ok) R.string.browser_rename_success else R.string.browser_rename_failed
                             ),
                             Toast.LENGTH_SHORT
@@ -176,6 +180,8 @@ internal fun MoveFileDialog(
     viewModel: FileBrowserViewModel
 ) {
     val context = LocalContext.current
+    // Compose lint LocalContextGetResourceValueCall: use applicationContext in callbacks
+    val appContext = context.applicationContext
     val scope = rememberCoroutineScope()
     val folders = viewModel.getInternalFolders()
     val isMultiSelect = isMultiSelectMode && selectedItems.isNotEmpty()
@@ -204,9 +210,9 @@ internal fun MoveFileDialog(
                             Toast.makeText(
                                 context,
                                 if (count > 0) {
-                                    context.getString(R.string.browser_move_success, count)
+                                    appContext.getString(R.string.browser_move_success, count)
                                 } else {
-                                    context.getString(R.string.browser_move_failed)
+                                    appContext.getString(R.string.browser_move_failed)
                                 },
                                 Toast.LENGTH_SHORT
                             ).show()
@@ -217,9 +223,9 @@ internal fun MoveFileDialog(
                                 Toast.makeText(
                                     context,
                                     if (moved) {
-                                        context.getString(R.string.browser_move_success, 1)
+                                        appContext.getString(R.string.browser_move_success, 1)
                                     } else {
-                                        context.getString(R.string.browser_move_failed)
+                                        appContext.getString(R.string.browser_move_failed)
                                     },
                                     Toast.LENGTH_SHORT
                                 ).show()
@@ -249,9 +255,9 @@ internal fun MoveFileDialog(
                                     Toast.makeText(
                                         context,
                                         if (count > 0) {
-                                            context.getString(R.string.browser_move_success, count)
+                                            appContext.getString(R.string.browser_move_success, count)
                                         } else {
-                                            context.getString(R.string.browser_move_failed)
+                                            appContext.getString(R.string.browser_move_failed)
                                         },
                                         Toast.LENGTH_SHORT
                                     ).show()
@@ -262,9 +268,9 @@ internal fun MoveFileDialog(
                                         Toast.makeText(
                                             context,
                                             if (moved) {
-                                                context.getString(R.string.browser_move_success, 1)
+                                                appContext.getString(R.string.browser_move_success, 1)
                                             } else {
-                                                context.getString(R.string.browser_move_failed)
+                                                appContext.getString(R.string.browser_move_failed)
                                             },
                                             Toast.LENGTH_SHORT
                                         ).show()
@@ -291,6 +297,8 @@ internal fun MoveFileDialog(
 @Composable
 internal fun DeleteFileConfirmDialog(fileToDelete: FileItem, onDismiss: () -> Unit, viewModel: FileBrowserViewModel) {
     val context = LocalContext.current
+    // Compose lint LocalContextGetResourceValueCall: use applicationContext in callbacks
+    val appContext = context.applicationContext
     val scope = rememberCoroutineScope()
     val fileItem = fileToDelete
     BrandDialog(
@@ -310,9 +318,9 @@ internal fun DeleteFileConfirmDialog(fileToDelete: FileItem, onDismiss: () -> Un
                     scope.launch {
                         val deleted = viewModel.deleteInternalFile(fileItem)
                         val msg = if (deleted) {
-                            context.getString(R.string.browser_delete_success)
+                            appContext.getString(R.string.browser_delete_success)
                         } else {
-                            context.getString(R.string.browser_delete_failed)
+                            appContext.getString(R.string.browser_delete_failed)
                         }
                         Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                     }
@@ -337,6 +345,8 @@ internal fun DeleteFileConfirmDialog(fileToDelete: FileItem, onDismiss: () -> Un
 @Composable
 internal fun EncryptExportDialog(fileToEncrypt: FileItem, onDismiss: () -> Unit, viewModel: FileBrowserViewModel) {
     val context = LocalContext.current
+    // Compose lint LocalContextGetResourceValueCall: use applicationContext in callbacks
+    val appContext = context.applicationContext
     val scope = rememberCoroutineScope()
     val encryptFileItem = fileToEncrypt
     var password by rememberSaveable { mutableStateOf("") }
@@ -410,9 +420,9 @@ internal fun EncryptExportDialog(fileToEncrypt: FileItem, onDismiss: () -> Unit,
                     scope.launch {
                         val ok = viewModel.encryptExportFile(encryptFileItem, password)
                         val msg = if (ok) {
-                            context.getString(R.string.browser_encrypt_export_success)
+                            appContext.getString(R.string.browser_encrypt_export_success)
                         } else {
-                            context.getString(R.string.browser_encrypt_export_failed)
+                            appContext.getString(R.string.browser_encrypt_export_failed)
                         }
                         Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                     }
@@ -440,6 +450,8 @@ internal fun DecryptOpenDialog(
     onFileClick: (FileItem) -> Unit
 ) {
     val context = LocalContext.current
+    // Compose lint LocalContextGetResourceValueCall: use applicationContext in callbacks
+    val appContext = context.applicationContext
     val scope = rememberCoroutineScope()
     val decryptFileItem = fileToDecrypt
     var password by rememberSaveable { mutableStateOf("") }
@@ -489,7 +501,7 @@ internal fun DecryptOpenDialog(
                         if (decryptedItem != null) {
                             Toast.makeText(
                                 context,
-                                context.getString(R.string.browser_decrypt_success),
+                                appContext.getString(R.string.browser_decrypt_success),
                                 Toast.LENGTH_SHORT
                             ).show()
                             onDismiss()
@@ -498,7 +510,7 @@ internal fun DecryptOpenDialog(
                             passwordError = true
                             Toast.makeText(
                                 context,
-                                context.getString(R.string.browser_decrypt_failed),
+                                appContext.getString(R.string.browser_decrypt_failed),
                                 Toast.LENGTH_SHORT
                             ).show()
                         }

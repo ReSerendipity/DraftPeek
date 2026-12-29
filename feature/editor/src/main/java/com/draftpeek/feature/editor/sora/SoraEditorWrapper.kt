@@ -10,6 +10,9 @@ import com.draftpeek.feature.editor.ui.MarkdownFormatAction
 import io.github.rosemoe.sora.event.ContentChangeEvent
 import io.github.rosemoe.sora.event.ScrollEvent
 import io.github.rosemoe.sora.event.SelectionChangeEvent
+import io.github.rosemoe.sora.lang.diagnostic.DiagnosticProvider
+import io.github.rosemoe.sora.lang.diagnostic.DiagnosticRegion
+import io.github.rosemoe.sora.lang.diagnostic.DiagnosticsContainer
 import io.github.rosemoe.sora.text.Content
 import io.github.rosemoe.sora.widget.CodeEditor
 import io.github.rosemoe.sora.widget.SymbolPairMatch
@@ -142,6 +145,16 @@ class SoraEditorWrapper(context: Context) {
             _error.value
         )
 
+    // sora-editor 0.24.7 起诊断经 DiagnosticProvider 提供，invalidateDiagnostics() 重建容器
+    @Volatile
+    internal var diagnosticsRegions: List<DiagnosticRegion> = emptyList()
+
+    private val diagnosticsProvider = object : DiagnosticProvider {
+        override fun provideDiagnostics(container: DiagnosticsContainer) {
+            container.addDiagnostics(diagnosticsRegions)
+        }
+    }
+
     private lateinit var formatHandler: MarkdownFormatHandler
 
     /** Theme/syntax highlight manager — handles TextMate, TreeSitter, themes, and color schemes. */
@@ -181,6 +194,7 @@ class SoraEditorWrapper(context: Context) {
 
             try {
                 editor.apply {
+                    registerDiagnosticProvider(diagnosticsProvider)
                     isLineNumberEnabled = true
                     isWordwrap = false
                     isEditable = true

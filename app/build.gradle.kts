@@ -16,7 +16,6 @@ import org.gradle.api.tasks.TaskAction
 
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
     id("com.google.dagger.hilt.android")
     id("com.google.devtools.ksp")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -102,6 +101,13 @@ android {
         // CI 的 lint 门禁此后只对新代码引入的问题报警——「存量冻结、增量收紧」。
         // 存量清偿后可用 ./gradlew :app:updateLintBaseline<Variant> 重新生成收窄基线。
         baseline = file("lint-baseline.xml")
+    }
+
+    // AGP 9 新 DSL 默认关闭 buildConfig / resValues；本项目通过 BuildConfig 字段注入
+    // 构建期安全基线，并通过 resValue 定义多环境 app_name，须显式开启。
+    buildFeatures {
+        buildConfig = true
+        resValues = true
     }
 
     buildTypes {
@@ -399,9 +405,13 @@ tasks.register<JacocoReport>("jacocoTestReport") {
         html.required.set(true)
     }
 
-    // 采集所有变体单元测试产生的 JaCoCo .exec 执行数据
+    // 采集所有变体单元测试产生的 JaCoCo .exec 执行数据。
+    // Gradle 9 隐式依赖校验会拒绝以整个 build/ 为根的文件树（会扫到无关 Task 产物），
+    // 因此限定到覆盖率输出子目录。
     executionData.setFrom(
-        fileTree(layout.buildDirectory.asFile) { include("**/*.exec") }
+        fileTree(layout.buildDirectory.dir("outputs/unit_test_code_coverage")) {
+            include("**/*.exec")
+        }
     )
 
     // 源码目录（主源集 + 各 flavor 源集）
@@ -418,15 +428,27 @@ tasks.register<JacocoReport>("jacocoTestReport") {
         )
     )
 
-    // 编译后的 class 文件（Kotlin 输出到 tmp/kotlin-classes/<variant>）
-    // 关键修复：必须限定到单一变体目录（devDebug）。
-    // 若用 tmp/kotlin-classes/** 通配，会把 devDebug/stagingDebug/productionDebug
-    // 等变体编译出的同名类（如 com/draftpeek/MainActivity）全部纳入，
-    // JaCoCo 报 "Can't add different class with same name" 而失败。
+    // 编译后的 class 文件：必须限定到单一变体（devDebug），否则多 flavor 同名类
+    // 会让 JaCoCo 报 "Can't add different class with same name"。
+    // AGP 9 下单元测试实际执行的是 ASM 变换后的 classes（与 exec 的 CRC64 匹配）；
+    // 旧 tmp/kotlin-classes/devDebug 是 AGP 8 遗留目录，读到它会造成覆盖率 0%。
+    val appClassDirs = listOf(
+        layout.buildDirectory.dir("intermediates/classes/devDebug/transformDevDebugClassesWithAsm/dirs"),
+        layout.buildDirectory.dir("intermediates/built_in_kotlinc/devDebug/compileDevDebugKotlin/classes"),
+        layout.buildDirectory.dir("tmp/kotlin-classes/devDebug")
+    )
+    val appClassDirProvider = appClassDirs[0].map { _ ->
+        appClassDirs.firstNotNullOfOrNull { provider ->
+            val f = provider.get().asFile
+            if (f.isDirectory && f.list()?.isNotEmpty() == true) f else null
+        } ?: appClassDirs.last().get().asFile
+    }
     classDirectories.setFrom(
-        fileTree(layout.buildDirectory.dir("tmp/kotlin-classes/devDebug")) {
-            include("**/*.class")
-        }
+        project.files(
+            appClassDirProvider.map { root ->
+                fileTree(root) { include("**/*.class") }
+            }
+        )
     )
 }
 

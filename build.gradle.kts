@@ -2,7 +2,6 @@ import com.diffplug.spotless.LineEnding
 plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.library) apply false
-    alias(libs.plugins.kotlin.android) apply false
     alias(libs.plugins.hilt) apply false
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.compose.compiler) apply false
@@ -93,7 +92,7 @@ subprojects {
         // 否则 testDebugUnitTest 虽跑但通过、不产出 .exec，
         // 下方 jacocoTestReport 因无执行数据被 SKIPPED（静默失效，BUILD 仍 SUCCESSFUL），
         // 正是本次要根治的历史问题。app 模块在 app/build.gradle.kts 已单独开启。
-        configure<com.android.build.gradle.LibraryExtension> {
+        configure<com.android.build.api.dsl.LibraryExtension> {
             buildTypes {
                 getByName("debug") {
                     enableUnitTestCoverage = true
@@ -144,14 +143,22 @@ subprojects {
             // 两者同名不同内容 → 不能同时包含，否则 JaCoCo 报
             // "Can't add different class with same name"。优先取 intermediates，
             // 为空时回退到 kotlin-classes（懒求值 provider，执行时才确定）。
-            val intermediatesDir = layout.buildDirectory.dir("intermediates/classes/debug")
-            val kotlinClassesDir = layout.buildDirectory.dir("tmp/kotlin-classes/debug")
-            val classDirProvider = intermediatesDir.map { dir ->
-                val f = dir.asFile
-                // 目录存在且非空 → 使用 intermediates（Hilt 重写后的超集）；
-                // 否则 → 回退到 tmp/kotlin-classes（纯 Kotlin 模块的编译输出）。
-                val nonEmpty = f.isDirectory && (f.list()?.isNotEmpty() == true)
-                if (nonEmpty) f else kotlinClassesDir.get().asFile
+            // AGP 9 新 DSL 将 Kotlin 输出迁至 intermediates/built_in_kotlinc/<variant>/compile<Kotlin>Kotlin/classes，
+            // ASM 变换后的超集在 intermediates/runtime_library_classes_dir/<variant>/bundleLibRuntimeToDir<Variant>；
+            // AGP 8 的 intermediates/classes/debug 与 tmp/kotlin-classes/debug 仅作兼容回退。
+            // 按优先级取第一个存在的非空目录，避免混用同名类导致 JaCoCo 报 "Can't add different class with same name"，
+            // 也避免读到 AGP 8 遗留的陈旧 class 文件导致覆盖率 0%。
+            val candidateDirs = listOf(
+                layout.buildDirectory.dir("intermediates/classes/debug"),
+                layout.buildDirectory.dir("intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug"),
+                layout.buildDirectory.dir("intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes"),
+                layout.buildDirectory.dir("tmp/kotlin-classes/debug")
+            )
+            val classDirProvider = candidateDirs[0].map { _ ->
+                candidateDirs.firstNotNullOfOrNull { provider ->
+                    val f = provider.get().asFile
+                    if (f.isDirectory && f.list()?.isNotEmpty() == true) f else null
+                } ?: candidateDirs.last().get().asFile
             }
             classDirectories.setFrom(
                 project.files(
@@ -186,7 +193,7 @@ subprojects {
     // 因为默认语言是中文，不需要所有字符串都翻译成所有语言
     // 同时为所有子模块添加 beta 构建类型，以匹配 app 模块的构建类型
     plugins.withId("com.android.library") {
-        configure<com.android.build.gradle.LibraryExtension> {
+        configure<com.android.build.api.dsl.LibraryExtension> {
             lint {
                 disable += setOf("MissingTranslation", "ExtraTranslation")
             }
@@ -303,6 +310,16 @@ tasks.register("bumpVersion") {
         // 与当前拓扑相反。v* tag 由 .github/workflows/release.yml 消费，产出 draft Release。
         println("  4. Push the tag: git push origin v$newVersionName")
         println("     (v* tag 触发 release.yml，产出 draft Release)")
+    }
+}
+
+// Gradle 9 起不再自动向 testRuntimeClasspath 注入 junit-platform-launcher，
+// 统一为所有 JVM 子项目补齐，避免 JUnit Platform 启动失败。
+subprojects {
+    plugins.withId("com.android.base") {
+        dependencies {
+            add("testRuntimeOnly", libs.junit.platform.launcher)
+        }
     }
 }
 
