@@ -8,7 +8,6 @@ import com.draftpeek.feature.editor.diagnostics.moveToNext
 import com.draftpeek.feature.editor.diagnostics.moveToPrevious
 import io.github.rosemoe.sora.lang.diagnostic.DiagnosticDetail
 import io.github.rosemoe.sora.lang.diagnostic.DiagnosticRegion
-import io.github.rosemoe.sora.lang.diagnostic.DiagnosticsContainer
 
 /**
  * SoraEditorWrapper 诊断相关顶层扩展（从 SoraEditorWrapper.kt 拆分，T2）。
@@ -30,24 +29,25 @@ import io.github.rosemoe.sora.lang.diagnostic.DiagnosticsContainer
  */
 @UiThread
 fun SoraEditorWrapper.setDiagnostics(diagnostics: List<DiagnosticItem>) {
-    val container = DiagnosticsContainer()
-    for ((index, item) in diagnostics.withIndex()) {
-        val region = DiagnosticRegion(
+    // sora-editor 0.24.7 移除了 CodeEditor.setDiagnostics()，改由 DiagnosticProvider 提供；
+    // 更新 wrapper 中的诊断列表后 invalidateDiagnostics() 会重建容器并触发重绘。
+    diagnosticsRegions = diagnostics.mapIndexed { index, item ->
+        DiagnosticRegion(
             item.startIndex,
             item.endIndex,
             item.severity,
             index.toLong(),
             DiagnosticDetail(item.message)
         )
-        container.addDiagnostic(region)
     }
-    editor.setDiagnostics(container)
+    editor.invalidateDiagnostics()
 }
 
 /** Clear all diagnostic markers. Must be called on the UI thread. */
 @UiThread
 fun SoraEditorWrapper.clearDiagnostics() {
-    editor.setDiagnostics(null)
+    diagnosticsRegions = emptyList()
+    editor.invalidateDiagnostics()
 }
 
 /**

@@ -312,6 +312,8 @@ internal fun GitHubImportUrlDialog(onDismiss: () -> Unit, onBrowse: (String) -> 
     var url by remember { mutableStateOf("") }
     var urlError by remember { mutableStateOf("") }
     val context = LocalContext.current
+    // Compose lint LocalContextGetResourceValueCall: use applicationContext in callbacks
+    val appContext = context.applicationContext
 
     BrandDialog(
         onDismissRequest = onDismiss,
@@ -350,7 +352,7 @@ internal fun GitHubImportUrlDialog(onDismiss: () -> Unit, onBrowse: (String) -> 
                     val validation = InputValidator.validateGitHubUrl(sanitizedUrl)
                     if (validation is ValidationResult.Invalid) {
                         urlError = try {
-                            context.getString(validation.messageResId)
+                            appContext.getString(validation.messageResId)
                         } catch (_: android.content.res.Resources.NotFoundException) {
                             validation.messageResId.toString()
                         }

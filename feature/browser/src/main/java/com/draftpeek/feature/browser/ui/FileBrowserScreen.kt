@@ -234,14 +234,16 @@ fun FileBrowserScreen(
     val gitUiState by gitViewModel.uiState.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
+    // Compose lint LocalContextGetResourceValueCall: use applicationContext in callbacks
+    val appContext = context.applicationContext
     val scope = rememberCoroutineScope()
     val onSaveExternalFile: (FileItem) -> Unit = { fileItem ->
         scope.launch {
             val saved = viewModel.saveExternalFileToInternal(fileItem)
             val msg = if (saved != null) {
-                context.getString(R.string.browser_save_external_success)
+                appContext.getString(R.string.browser_save_external_success)
             } else {
-                context.getString(R.string.browser_save_external_failed)
+                appContext.getString(R.string.browser_save_external_failed)
             }
             Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
         }
@@ -378,9 +380,9 @@ fun FileBrowserScreen(
                     }
                 }
                 val message = when {
-                    failCount == 0 -> context.getString(R.string.browser_import_multiple_success, successCount)
-                    successCount == 0 -> context.getString(R.string.browser_import_multiple_failed)
-                    else -> context.getString(R.string.browser_import_multiple_partial, successCount, failCount)
+                    failCount == 0 -> appContext.getString(R.string.browser_import_multiple_success, successCount)
+                    successCount == 0 -> appContext.getString(R.string.browser_import_multiple_failed)
+                    else -> appContext.getString(R.string.browser_import_multiple_partial, successCount, failCount)
                 }
                 Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
             }

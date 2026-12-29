@@ -19,7 +19,6 @@ package com.draftpeek.feature.editor.lsp
 import org.eclipse.lsp4j.CompletionItem as Lsp4jCompletionItem
 import org.eclipse.lsp4j.Diagnostic as Lsp4jDiagnostic
 import org.eclipse.lsp4j.Hover as Lsp4jHover
-import org.eclipse.lsp4j.MarkupContent
 import org.eclipse.lsp4j.Position as Lsp4jPosition
 import org.eclipse.lsp4j.Range as Lsp4jRange
 import org.eclipse.lsp4j.TextEdit as Lsp4jTextEdit
@@ -57,11 +56,8 @@ object Lsp4jConverter {
         kind = item.kind?.value ?: 0,
         detail = item.detail,
         documentation = item.documentation?.let { doc ->
-            when (doc) {
-                is String -> doc
-                is MarkupContent -> doc.value
-                else -> null
-            }
+            // lsp4j 0.22 的 documentation 是 Either<String, MarkupContent>，非 Kotlin 密封联合类型
+            if (doc.isLeft) doc.left else doc.right?.value
         },
         insertText = item.insertText
     )
@@ -97,11 +93,14 @@ object Lsp4jConverter {
      * 将 LSP4J [Lsp4jHover] 转换为自研 [HoverResult]。
      */
     fun toHoverResult(hover: Lsp4jHover): HoverResult {
+        // lsp4j 0.22 的 contents 是 Either<List<Either<String, MarkedString>>, MarkupContent>
         val contents = hover.contents?.let { content ->
-            when (content) {
-                is String -> content
-                is MarkupContent -> content.value
-                else -> content.toString()
+            if (content.isRight) {
+                content.right.value
+            } else {
+                content.left.orEmpty().joinToString("\n") { part ->
+                    if (part.isLeft) part.left.orEmpty() else part.right?.value.orEmpty()
+                }
             }
         } ?: ""
         return HoverResult(

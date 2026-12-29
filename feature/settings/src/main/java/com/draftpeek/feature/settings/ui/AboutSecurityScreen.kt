@@ -92,6 +92,8 @@ fun AboutSecurityScreen(
     onCheckUpdate: (suspend (String) -> UpdateResult)? = null
 ) {
     val context = LocalContext.current
+    // 回调中取字符串资源使用 applicationContext，避免 Compose lint 的 LocalContextGetResourceValueCall
+    val appContext = context.applicationContext
     val versionName = remember {
         try {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "v1.0.0"
@@ -230,15 +232,15 @@ fun AboutSecurityScreen(
                                     },
                                     onUpToDate = {
                                         Toast.makeText(
-                                            context,
-                                            context.getString(R.string.settings_update_up_to_date, versionName),
+                                            appContext,
+                                            appContext.getString(R.string.settings_update_up_to_date, versionName),
                                             Toast.LENGTH_SHORT
                                         ).show()
                                     },
                                     onError = { message ->
                                         Toast.makeText(
-                                            context,
-                                            context.getString(R.string.settings_update_failed, message),
+                                            appContext,
+                                            appContext.getString(R.string.settings_update_failed, message),
                                             Toast.LENGTH_SHORT
                                         ).show()
                                     }

@@ -90,6 +90,8 @@ fun ThemeManageDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    // Compose lint LocalContextGetResourceValueCall: use applicationContext in callbacks
+    val appContext = context.applicationContext
     val scope = rememberCoroutineScope()
     val themes by themeManageViewModel.customThemes.collectAsStateWithLifecycle()
 
@@ -111,7 +113,7 @@ fun ThemeManageDialog(
             if (readResult == null) {
                 Toast.makeText(
                     context,
-                    context.getString(R.string.profile_theme_import_read_failed),
+                    appContext.getString(R.string.profile_theme_import_read_failed),
                     Toast.LENGTH_SHORT
                 ).show()
                 return@launch
@@ -121,13 +123,13 @@ fun ThemeManageDialog(
             if (imported != null) {
                 Toast.makeText(
                     context,
-                    context.getString(R.string.profile_theme_import_success),
+                    appContext.getString(R.string.profile_theme_import_success),
                     Toast.LENGTH_SHORT
                 ).show()
             } else {
                 Toast.makeText(
                     context,
-                    context.getString(R.string.profile_theme_import_failed),
+                    appContext.getString(R.string.profile_theme_import_failed),
                     Toast.LENGTH_SHORT
                 ).show()
             }
@@ -138,7 +140,7 @@ fun ThemeManageDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = context.getString(R.string.profile_theme_manage_dialog_title),
+                text = appContext.getString(R.string.profile_theme_manage_dialog_title),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = PrototypeTokens.fg
             )
@@ -146,7 +148,7 @@ fun ThemeManageDialog(
         content = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = context.getString(R.string.profile_theme_import_hint),
+                    text = appContext.getString(R.string.profile_theme_import_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = PrototypeTokens.muted
                 )
@@ -154,7 +156,7 @@ fun ThemeManageDialog(
 
                 if (themes.isEmpty()) {
                     Text(
-                        text = context.getString(R.string.profile_theme_empty),
+                        text = appContext.getString(R.string.profile_theme_empty),
                         style = MaterialTheme.typography.bodyMedium,
                         color = PrototypeTokens.muted,
                         modifier = Modifier.padding(vertical = 24.dp)
@@ -177,7 +179,7 @@ fun ThemeManageDialog(
                                         if (ok) {
                                             Toast.makeText(
                                                 context,
-                                                context.getString(R.string.profile_theme_delete_success),
+                                                appContext.getString(R.string.profile_theme_delete_success),
                                                 Toast.LENGTH_SHORT
                                             ).show()
                                         }
@@ -191,13 +193,13 @@ fun ThemeManageDialog(
         },
         confirmButton = {
             BrandFilledButton(
-                text = context.getString(R.string.profile_theme_import),
+                text = appContext.getString(R.string.profile_theme_import),
                 onClick = { importLauncher.launch(arrayOf("application/json", "*/*")) }
             )
         },
         dismissButton = {
             BrandOutlinedButton(
-                text = context.getString(R.string.profile_dialog_close),
+                text = appContext.getString(R.string.profile_dialog_close),
                 onClick = onDismiss
             )
         }

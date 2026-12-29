@@ -123,6 +123,8 @@ fun MediaViewerScreen(fileUri: Uri, documentType: DocumentType, modifier: Modifi
 @Composable
 private fun ImageViewer(fileUri: Uri, modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    // Compose lint LocalContextGetResourceValueCall: use applicationContext in callbacks
+    val appContext = context.applicationContext
     var loadError by remember { mutableStateOf<String?>(null) }
 
     val errorColor = PrototypeTokens.error
@@ -164,7 +166,7 @@ private fun ImageViewer(fileUri: Uri, modifier: Modifier = Modifier) {
                 },
             onError = { state ->
                 loadError = state.result.throwable?.message
-                    ?: context.getString(R.string.editor_image_load_failed)
+                    ?: appContext.getString(R.string.editor_image_load_failed)
             }
         )
 
@@ -205,6 +207,8 @@ private fun ImageViewer(fileUri: Uri, modifier: Modifier = Modifier) {
 @Composable
 private fun AudioPlayer(fileUri: Uri, modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    // Compose lint LocalContextGetResourceValueCall: use applicationContext in callbacks
+    val appContext = context.applicationContext
     var mediaPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
     var isPlaying by remember { mutableStateOf(false) }
     var duration by remember { mutableLongStateOf(0L) }
@@ -232,7 +236,7 @@ private fun AudioPlayer(fileUri: Uri, modifier: Modifier = Modifier) {
                     currentPosition = 0
                 }
                 setOnErrorListener { _, what, extra ->
-                    loadError = context.getString(R.string.editor_player_error, what, extra)
+                    loadError = appContext.getString(R.string.editor_player_error, what, extra)
                     true
                 }
             }
@@ -255,7 +259,7 @@ private fun AudioPlayer(fileUri: Uri, modifier: Modifier = Modifier) {
             }
             mediaPlayer = player
         } catch (e: Exception) {
-            loadError = e.message ?: context.getString(R.string.editor_cannot_load_audio)
+            loadError = e.message ?: appContext.getString(R.string.editor_cannot_load_audio)
         }
     }
 
@@ -412,6 +416,8 @@ private fun AudioPlayer(fileUri: Uri, modifier: Modifier = Modifier) {
 @Composable
 private fun VideoPlayer(fileUri: Uri, modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    // Compose lint LocalContextGetResourceValueCall: use applicationContext in callbacks
+    val appContext = context.applicationContext
     var loadError by remember { mutableStateOf<String?>(null) }
 
     val errorColor = PrototypeTokens.error
