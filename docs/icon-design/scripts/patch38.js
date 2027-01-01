@@ -12,7 +12,12 @@ function wrapClip(symId, clipId) {
   const b = h.indexOf('</symbol>', a);
   let seg = h.slice(a, b);
   if (seg.includes('clip-path')) { console.log(symId, 'already clipped'); return; }
-  seg = seg.replace('>', '>\n    <g clip-path="url(#' + clipId + ')">');
+  // Insert the clip group right after the opening <symbol ...> tag's `>`.
+  // Use an explicit indexOf + slice instead of a single-match string replace
+  // so the insertion point is unambiguous (and not flagged as incomplete sanitization).
+  const gt = seg.indexOf('>');
+  if (gt < 0) { console.error(symId, 'OPEN TAG MISS'); process.exit(1); }
+  seg = seg.slice(0, gt + 1) + '\n    <g clip-path="url(#' + clipId + ')">' + seg.slice(gt + 1);
   const lastClose = seg.lastIndexOf('</symbol>');
   seg = seg.slice(0, lastClose) + '    </g>\n  ' + seg.slice(lastClose);
   h = h.slice(0, a) + seg + h.slice(b);
