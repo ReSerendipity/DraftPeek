@@ -7,6 +7,19 @@
 
 ---
 
+## [Unreleased]
+
+### Changed
+- 工具链与依赖全量升级：AGP 9.5.3、Gradle 9.9.4、Kotlin 2.4.21、KSP 2.3.14、Build Tools 37.0.0、compileSdk 37（targetSdk 仍 36）（`28a7024`），并同步 Gradle / server 依赖组升级（`9a56956`、`6cab9f8`、`380755a`）
+- 治理 / CI / 文档合并条目：第三方 Actions 全量钉 40 位 SHA（`658083b`）、self-purify 调用更新 pin（`d51910e`）、新增 CodeRabbit 评审配置（`dc7a6ac`）、dependabot 冷却期与社区指针文件（`5a3c0a7`）、历史脚本本机路径脱敏与模块级 AGENTS.md 迁移（`1bf63ae`）
+
+### Fixed
+- 修复 `unzipper` 的 Zip Slip 高危告警：通过 overrides 锁定修复版本（`efb47ce`）
+- 修复 `server/requirements-lock.txt` 中 `pydantic_core` 版本冲突（`1b21e3c`）
+- 发布链新增标准单文件 `.sha256` sidecar 与聚合 `SHA256SUMS.txt` 资产，并落 §10.5 发布验证记录（`f40b75f`）
+- 补充 `core/crdt` 与 `core/sync` 的 `androidTestUtil` 锁定状态（`12e3f87`）
+- 新增 R1 富文本保存端到端回归脚本并同步架构 / 发布文档（`550d652`、`1b1242d`）
+
 ## [1.1.2] - 2026-11-16
 
 > 修复 Markdown 富文本编辑后保存丢失改动的问题；`v1.1.1` 的发布物早于修复提交 `0fff644`，未包含此修复。

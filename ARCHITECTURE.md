@@ -1,6 +1,6 @@
 # 架构 — DraftPeek
 
-> 本文按 2026-11-29 的实际 `settings.gradle.kts`、模块构建脚本与入口源码整理。模块边界以代码和配置为准，文档只负责导航与解释。
+> 本文按 2026-11-29 的实际 `settings.gradle.kts`、模块构建脚本与入口源码整理；工具链与外部依赖口径于 2027-01-01 同步更新（AGP 9.5.3 / Gradle 9.9.4 / Kotlin 2.4.21 / compileSdk 37）。模块边界以代码和配置为准，文档只负责导航与解释。
 
 ## 1. 定位
 
@@ -93,9 +93,19 @@ Proot 是用户态路径转换层，不是安全沙箱；子进程仍以应用 U
 
 `StartupBenchmark`、`EditorInputBenchmark`、`EditorScrollBenchmark` 通过真实 LAUNCHER 路径操作目标包；`FileReadBenchmark` 直接调用 repository。新增的 `benchmarkEditorRichTextSaveRoundTrip` 使用真实 `EditorRepositoryImpl` 对内部 Markdown 文件做保存→读回，并断言内容一致。
 
-## 4. 构建、运行与测试命令
+## 4. 外部依赖
 
-前置：JDK 17、Android SDK 36、Build Tools 36.1.0、Gradle 8.14.3（wrapper 管理）；`local.properties` 提供本机 SDK 路径。终端与 R1 脚本还需要 `adb`，R1 脚本需要 PowerShell 7。
+以下条目均取自仓库内真实配置（`gradle/libs.versions.toml`、`gradle/wrapper/gradle-wrapper.properties`、`server/requirements*.txt`、`.github/workflows/`），版本以这些文件为准。
+
+- **构建工具链**：JDK 17、Gradle 9.9.4（wrapper 锁定并带 `distributionSha256Sum` 校验）、AGP 9.5.3、Kotlin 2.4.21、KSP 2.3.14、compileSdk 37 / targetSdk 36 / minSdk 26、Build Tools 37.0.0；`app`（`native_security.so`）与 `feature:terminal`（`pty_bridge.c`）的 CMake 工程要求 CMake 3.22.1 + NDK 27.0.12077973，支持 ABI 为 arm64-v8a / armeabi-v7a / x86_64。
+- **Android / Kotlin 运行库**（版本目录统一管理，按模块在 `build.gradle.kts` 声明）：Jetpack Compose（BOM 2025.04.01、Material3 1.3.0、Navigation Compose 2.10.2）、Hilt 2.60.1、Room 2.8.5 + SQLCipher 4.20.0（`core:data`）、DataStore 1.3.0、Kotlin Coroutines 1.11.0、OkHttp 5.5.1 / Retrofit 2.11.0（`core:data`）、`sora-editor` 0.24.7、Tree-sitter binding 4.3.3、LSP4J 0.22.0（`feature:editor`）、CommonMark 0.33.0（`core:common`）、JGit 6.10.1（`core:common` / `feature:browser`）、Apache POI 5.5.1（`core:common`）、Commons Net 3.13.0 与 JSch 0.2.24（`feature:browser` 的 FTP/SFTP）、PF4J 3.16.1（`core:common` 插件加载）、Coil 2.7.0、Timber 5.0.1、Dropbox Core SDK 5.1.0 与 Play Integrity 1.6.0（`app`）。安全存储为自研 `SecureFileStorage` / `SecurePreferences`（Android Keystore AES-256-GCM），未使用 `security-crypto`。
+- **`server/`（实验性 Python 服务，非 Android 构建依赖）**：`server/requirements.txt` 精确锁定 FastAPI 0.165.0、uvicorn 0.54.0、websockets 14.2、pycrdt 0.14.13、aiosqlite 0.22.1、httpx 0.28.1 等；传递闭包见 `server/requirements-lock.txt`，测试依赖见 `server/requirements-dev.txt`（pytest 9.2.0、ruff 0.17.6、pip-audit 2.10.1）。
+- **可选远端服务**（默认关闭或仅用户配置后启用，均不在启动链上）：FTP/FTPS、SFTP/SSH、Git 远端（JGit）、Dropbox 同步端点、Play Integrity 校验、LSP 语言服务进程、`CRASH_REPORT_URL` 崩溃上报端点（默认关闭）。
+- **CI / 门禁工具**（`.github/workflows/`）：GitHub Actions（全部钉 40 位 commit SHA）、CodeQL、gitleaks、self-purify 复用组织工作流、CodeRabbit（`.coderabbit.yaml`）。
+
+## 5. 构建、运行与测试命令
+
+前置：JDK 17、Android SDK 37（compileSdk 37 / targetSdk 36 / minSdk 26）、Build Tools 37.0.0、NDK 27.0.12077973 + CMake 3.22.1、Gradle 9.9.4（wrapper 管理；AGP 9.5.3、Kotlin 2.4.21）；`local.properties` 提供本机 SDK 路径。终端与 R1 脚本还需要 `adb`，R1 脚本需要 PowerShell 7。
 
 ```bash
 # 全部 flavor 的 debug APK
@@ -146,7 +156,7 @@ python scripts/check_coverage_gate.py
 
 `benchmark` 当前只有 `debugAndroidTest` 测试变体，不存在 `connectedBenchmarkAndroidTest`。CI macrobenchmark 会先安装 production release 目标包并预置 onboarding/agreement/seed file；本地运行需复刻相同前置。模拟器读数当前用于 smoke/趋势，`performance-baseline.json` 的硬门禁环境与 CI 执行面仍待统一。
 
-## 5. 测试分层与验收边界
+## 6. 测试分层与验收边界
 
 | 层 | 入口 | 覆盖 |
 |---|---|---|
@@ -161,7 +171,7 @@ R1 脚本的安全边界：拒绝非模拟器、禁止自动卸载、只用 UUID
 
 性能基线用例 `benchmarkEditorRichTextSaveRoundTrip` 已建立可执行入口；首次设备测量后再决定是否写入 `performance-baseline.json` 硬阈值，不在无实测时伪造基线。
 
-## 6. 可观测性与非目标
+## 7. 可观测性与非目标
 
 - `CrashMetrics` 当前统计本机 Java 未捕获崩溃，分母是 Application 进程启动次数，不是前台用户会话；无 ANR/native tombstone 采集，`CRASH_REPORT_URL` 默认关闭。
 - `PerformanceBenchmark` 记录 file_open/file_save 等耗时，但 Release 仍会调用，样本列表无上界；当前没有生产导出/CI 消费闭环。
@@ -169,7 +179,7 @@ R1 脚本的安全边界：拒绝非模拟器、禁止自动卸载、只用 UUID
 - 日志与崩溃上报不构成内容脱敏保证；终端命令、URI、路径和异常消息仍需调用方自行最小化。
 - 本文不把 Proot 描述为安全隔离，不把本地崩溃抽样描述为远端灰度门禁，也不把静态 CI 配置描述为已执行结果。
 
-## 7. 变更影响面
+## 8. 变更影响面
 
 | 改动 | 必须同步检查 |
 |---|---|

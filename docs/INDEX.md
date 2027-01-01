@@ -1,6 +1,6 @@
 # 文档索引（docs/INDEX）
 
-> 最后核对：2026-11-10　｜　维护：文档整理工单 WO-DOC-B01
+> 最后核对：2027-01-01　｜　维护：文档整理工单 WO-DOC-B01
 > 本文件是 `docs/` 全量 tracked Markdown 的机器可读索引（28 篇，不含本文件：顶层 14 + `adr/` 2 + `reports/` 3 + `qa/` 1 + `icon-design/` 5 + `deploy-download-page/` 1 + `project/` 1 + `README` 1）。
 > [`README.md`](README.md) 保留为人类阅读的项目速览（目录结构、治理速查、门禁裁决、T4 处置声明）；两者冲突时以本文件为准。
 > 本仓分发边界：根 `AGENTS.md` 家族（`feature/editor/AGENTS.md`、`core/common/AGENTS.md`、`docs/agents/**`、`FIX_LOG.md`、`LOCAL_RULES.md`）**仅本地保留、有意不入库**（`.gitignore` 的 `*.md` 规则，2026-10-14 已核对），本文件不把它们列入 tracked 清单。
@@ -46,7 +46,7 @@
 | [`SECURITY_AUDIT_DraftPeek.md`](SECURITY_AUDIT_DraftPeek.md) | 安全审计（2026-09-01，含 2026-10-21 整改复核） | 历史 | 2026-11-10 |
 | [`release-version-management-evaluation.md`](release-version-management-evaluation.md) | 发布版本管理评估（2026-09-04，版本集中化依据） | 历史 | 2026-11-10 |
 | [`agent-contract.md`](agent-contract.md) | Agent 契约 v2（与组织模板逐字节一致） | 现行 | 2026-11-10 |
-| [`phaseb-oauth-wip-todo.md`](phaseb-oauth-wip-todo.md) | 阶段 B OAuth 临时降级 TODO（阶段 B 规格本体的仓内引用锚点） | WIP | 2026-11-10 |
+| [`phaseb-oauth-wip-todo.md`](phaseb-oauth-wip-todo.md) | 阶段 B OAuth 临时降级 TODO（阶段 B 规格本体的仓内引用锚点；文内标复核截止 2027-03-31） | WIP | 2027-01-01 |
 
 ## 三、docs/adr/（架构决策记录）
 

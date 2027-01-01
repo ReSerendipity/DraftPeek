@@ -3,7 +3,7 @@
 [![License](https://img.shields.io/badge/license-Apache%202.0-green?style=flat)](LICENSE)
 [![Android CI](https://github.com/ReSerendipity/DraftPeek/actions/workflows/android.yml/badge.svg)](https://github.com/ReSerendipity/DraftPeek/actions/workflows/android.yml)
 [![Release](https://img.shields.io/github/v/release/ReSerendipity/DraftPeek?label=release&sort=semver)](https://github.com/ReSerendipity/DraftPeek/releases/latest)
-![Kotlin](https://img.shields.io/badge/Kotlin-2.2.21-7f52ff?logo=kotlin&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-7f52ff?logo=kotlin&logoColor=white)
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3ddc84?logo=android&logoColor=white)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/ReSerendipity/.github/blob/main/CONTRIBUTING.md)
 [![Governance](https://img.shields.io/badge/governance-ReSerendipity%2F.github-orange)](https://github.com/ReSerendipity/.github/tree/main/governance)

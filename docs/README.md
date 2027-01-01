@@ -28,7 +28,8 @@
 ## 架构与测试快捷入口
 
 - 完整模块树与依赖方向：[`ARCHITECTURE.md` §2](../ARCHITECTURE.md#2-模块职责树与依赖方向)
-- 构建/运行/测试命令：[`ARCHITECTURE.md` §4](../ARCHITECTURE.md#4-构建运行与测试命令)
+- 构建/运行/测试命令：[`ARCHITECTURE.md` §5](../ARCHITECTURE.md#5-构建运行与测试命令)
+- 外部依赖清单：[`ARCHITECTURE.md` §4](../ARCHITECTURE.md#4-外部依赖)
 - R1 富文本保存 E2E：`pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/check_r1_save_regression.ps1`（仅一次性模拟器）
 - 富文本保存性能基线：`./gradlew :benchmark:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.draftpeek.benchmark.FileReadBenchmark#benchmarkEditorRichTextSaveRoundTrip`
 - 模块方向守卫：`python .github/scripts/check_module_direction.py`
