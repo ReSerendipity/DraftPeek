@@ -44,7 +44,7 @@ jgit = "6.10.1.202505221210-r"
 # POI 6.0.0 的 poi-ooxml-lite 使用 Java 17 nest-based access 且漏打 nest host 类
 # （STTLTriggerEvent$Enum 缺 STTLTriggerEvent），Android D8  dexing 直接失败；
 # 5.5.1 的 lite jar 仍为 Java 8 字节码（major 52），可正常 dex。
-poi-ooxml = "5.5.1"
+poi-ooxml = "6.0.1"
 sqlcipher = "4.20.0"
 # SECURITY VULN-016: security-crypto (1.1.0-alpha06) removed — replaced by self-built
 # SecureFileStorage + SecurePreferences (Keystore AES-256-GCM directly).
