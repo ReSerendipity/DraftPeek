@@ -22,14 +22,14 @@
 package com.draftpeek.core.common.security
 
 import javax.crypto.Cipher
-import javax.crypto.spec.IvParameterSpec
+import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 /**
  * 加密字符串注解（B 层精选）。
  *
  * 标记需要编译期加密的字符串常量。IR 插件在编译期将其替换为
- * AES-256-CBC 密文 + IV，运行时通过 [SecureStringResolver.decrypt] 解密。
+ * AES-256-GCM 密文 + IV/nonce，运行时通过 [SecureStringResolver.decrypt] 解密。
  *
  * 当前 IR 插件默认关闭，此注解仅作为标记，不影响编译。
  */
@@ -45,6 +45,9 @@ annotation class EncryptedString
  * - 片 3 通过 JNI 从 native_security.so 获取
  */
 object SecureStringResolver {
+
+    /** GCM 认证标签长度（bit）。 */
+    private const val GCM_TAG_LENGTH_BITS = 128
 
     /** 密钥分片 1（16 字节，Java 常量池） */
     private val keyFragment1 = byteArrayOf(
@@ -72,11 +75,11 @@ object SecureStringResolver {
     }
 
     /**
-     * 解密 AES-256-CBC 加密的字符串。
+     * 解密 AES-256-GCM 加密的字符串。
      *
-     * @param ciphertext 密文字节数组
-     * @param iv 初始化向量（16 字节）
-     * @return 解密后的明文字符串
+     * @param ciphertext GCM 密文（JCE 约定：密文末尾附 16 字节认证标签）
+     * @param iv 初始化向量 / nonce（推荐 12 字节，须与加密时一致）
+     * @return 解密后的明文字符串；认证标签校验失败时抛出 AEADBadTagException
      */
     fun decrypt(ciphertext: ByteArray, iv: ByteArray): String {
         val key = ByteArray(48)
@@ -86,8 +89,12 @@ object SecureStringResolver {
         // 取前 32 字节作为 AES-256 密钥
         val aesKey = key.copyOf(32)
 
-        val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
-        cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(aesKey, "AES"), IvParameterSpec(iv))
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(
+            Cipher.DECRYPT_MODE,
+            SecretKeySpec(aesKey, "AES"),
+            GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv)
+        )
         return String(cipher.doFinal(ciphertext), Charsets.UTF_8)
     }
 

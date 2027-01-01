@@ -4,7 +4,7 @@
  * P1-2 IMPLEMENTED: 从骨架升级为可用实现。
  *
  * 仅处理 @EncryptedString 注解标记的 const val / val 字符串字段，
- * 编译期替换为 AES-256-CBC 密文 + IV，运行时通过 SecureStringResolver.decrypt() 解密。
+ * 编译期替换为 AES-256-GCM 密文 + IV，运行时通过 SecureStringResolver.decrypt() 解密。
  *
  * 启用方式：gradle.properties 中设置 draftpeek.stringEnc.enabled=true
  *
@@ -44,14 +44,14 @@ class StringEncIrGenerationExtension : IrGenerationExtension {
  *
  * P1-2: 实现了基本的字符串字面量替换逻辑。
  * 遍历所有字段初始化器，找到被 @EncryptedString 标注的字符串常量，
- * 将其替换为 AES-256-CBC 加密后的密文 + 调用 SecureStringResolver.decrypt()。
+ * 将其替换为 AES-256-GCM 加密后的密文 + 调用 SecureStringResolver.decrypt()。
  *
  * 当前实现：使用简单的 XOR 加密作为占位（避免引入复杂依赖），
- * 生产环境应替换为 AES-256-CBC（密钥从 SecureStringResolver 获取）。
+ * 生产环境应替换为 AES-256-GCM（密钥从 SecureStringResolver 获取）。
  */
 class StringEncTransformer(private val pluginContext: IrPluginContext) : IrElementTransformerVoidWithContext() {
 
-    /** XOR 加密密钥（占位，生产环境使用 AES-256-CBC + SecureStringResolver 密钥分片） */
+    /** XOR 加密密钥（占位，生产环境使用 AES-256-GCM + SecureStringResolver 密钥分片） */
     private val xorKey: ByteArray = byteArrayOf(
         0x44, 0x72, 0x61, 0x66, 0x74, 0x50, 0x65, 0x65,
         0x6B, 0x53, 0x65, 0x63, 0x42, 0x79, 0x65, 0x21
@@ -79,7 +79,7 @@ class StringEncTransformer(private val pluginContext: IrPluginContext) : IrEleme
 
     /**
      * XOR 加密（占位实现）。
-     * 生产环境替换为 AES-256-CBC。
+     * 生产环境替换为 AES-256-GCM。
      */
     private fun xorEncrypt(input: String): String {
         val inputBytes = input.toByteArray(Charsets.UTF_8)
