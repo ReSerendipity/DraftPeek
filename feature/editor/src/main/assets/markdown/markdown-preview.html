@@ -316,6 +316,10 @@ img{
   var PH_MB = '\x01MB';
   var PH_TOC = '\x01TOC';
 
+  // Mermaid 源码登记表：renderCodeBlock 写入原始代码，renderMermaid 直接读取，
+  // 不再从 DOM 的 textContent/innerText 回读文本后当作 HTML 重新解释。
+  var mermaidSources = Object.create(null);
+
   function uniqId(prefix) {
     return (prefix || 'id') + '-' + (++idCounter) + '-' + Math.random().toString(36).substr(2, 8);
   }
@@ -418,7 +422,7 @@ img{
       mermaid.initialize({
         startOnLoad: false,
         theme: dark ? 'dark' : 'default',
-        securityLevel: 'loose',
+        securityLevel: 'strict',
         themeVariables: dark ? {
           primaryColor: '#2c2c2e',
           primaryTextColor: '#e0e0e0',
@@ -574,6 +578,7 @@ img{
   function renderCodeBlock(lang, code) {
     if (lang === 'mermaid') {
       var mid = uniqId('mermaid');
+      mermaidSources[mid] = code;
       return '<div class="mermaid" id="' + mid + '">' + escapeHtml(code) + '</div>';
     }
     var highlighted = escapeHtml(code);
@@ -597,7 +602,9 @@ img{
     var els = document.querySelectorAll('.mermaid');
     for (var i = 0; i < els.length; i++) {
       (function(el) {
-        var code = el.textContent || el.innerText || '';
+        // 源码取自 renderCodeBlock 的登记表，不从 DOM 文本回读
+        var code = mermaidSources[el.id];
+        if (typeof code !== 'string') return;
         var containerId = uniqId('mermaid');
         var showMermaidError = function(errMsg) {
           var errDiv = document.createElement('div');
@@ -605,10 +612,37 @@ img{
           errDiv.textContent = 'Mermaid 图表渲染失败: ' + errMsg + '\n\n' + code;
           el.replaceWith(errDiv);
         };
+        // mermaid 以 securityLevel: 'strict' 运行，生成的 SVG 已由其内部消毒；
+        // 这里再解析成独立文档、按节点清洗后挂载（不经 innerHTML 重解释字符串），
+        // 剥离 script 标签、on* 事件属性以及 javascript:/data:/vbscript: 链接。
         var insertSvg = function(svgCode) {
+          var parsed = new DOMParser().parseFromString('<body>' + String(svgCode) + '</body>', 'text/html');
+          var root = parsed.body ? parsed.body.querySelector('svg') : null;
+          if (!root) {
+            showMermaidError('SVG 结果解析失败');
+            return;
+          }
+          var scripts = root.getElementsByTagName('script');
+          while (scripts.length) scripts[0].parentNode.removeChild(scripts[0]);
+          var nodes = root.getElementsByTagName('*');
+          for (var n = -1; n < nodes.length; n++) {
+            var node = n < 0 ? root : nodes[n];
+            var attrs = node.attributes;
+            for (var a = attrs.length - 1; a >= 0; a--) {
+              var attrName = attrs[a].name.toLowerCase();
+              var attrValue = String(attrs[a].value || '').replace(/[\u0000-\u0020]/g, '').toLowerCase();
+              if (attrName.indexOf('on') === 0 ||
+                  ((attrName === 'href' || attrName === 'xlink:href' || attrName === 'src') &&
+                   (attrValue.indexOf('javascript:') === 0 ||
+                    attrValue.indexOf('data:') === 0 ||
+                    attrValue.indexOf('vbscript:') === 0))) {
+                node.removeAttribute(attrs[a].name);
+              }
+            }
+          }
           var container = document.createElement('div');
           container.className = 'mermaid-container';
-          container.innerHTML = svgCode;
+          container.appendChild(document.importNode(root, true));
           el.replaceWith(container);
         };
         try {
