@@ -40,7 +40,7 @@ windowmanager = "1.3.0"
 # - jgit 6.8.0 → 6.10.1：minor 版本，修复 SSH transport 多项中危问题。
 #   版本号 6.10.1.202505221210-r 已在 Maven Central 验证存在。
 # 注：实际 CVE 编号需运行 `./gradlew dependencyCheck` 或查阅官方 advisory 校对。
-jgit = "6.10.1.202505221210-r"
+jgit = "8.0.0.202612020050-r"
 # POI 6.0.0 的 poi-ooxml-lite 使用 Java 17 nest-based access 且漏打 nest host 类
 # （STTLTriggerEvent$Enum 缺 STTLTriggerEvent），Android D8  dexing 直接失败；
 # 5.5.1 的 lite jar 仍为 Java 8 字节码（major 52），可正常 dex。
