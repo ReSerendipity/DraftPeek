@@ -578,7 +578,7 @@ object MarkdownExporter {
                     }
                 } catch(e) {}
             }
-            try { mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'loose' }); } catch(e) {}
+            try { mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'strict' }); } catch(e) {}
             </script>
         """
 
